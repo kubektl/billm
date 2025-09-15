@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "setup": "node scripts/setup.js",
-    "db:generate": "prisma generate",
+    "db:g": "prisma generate",
     "db:push": "prisma db push",
     "std": "prisma studio"
   },
@@ -22,7 +22,7 @@
     "@radix-ui/react-separator": "^1.1.7",
     "@radix-ui/react-slot": "^1.2.3",
     "@radix-ui/react-tooltip": "^1.2.7",
-    "ai": "^5.0.10",
+    "ai": "5.0.15",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "framer-motion": "^12.23.12",
@@ -33,7 +33,8 @@
     "react-dom": "^19.1.1",
     "remark-gfm": "^4.0.1",
     "tailwind-merge": "^3.3.1",
-    "tw-animate-css": "^1.3.6"
+    "tw-animate-css": "^1.3.6",
+    "zod": "^4.1.8"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
