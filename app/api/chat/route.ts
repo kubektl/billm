@@ -17,6 +17,16 @@ import { z } from 'zod';
 import { loadChat, saveChat, createChat } from '@/lib/db';
 
 
+interface GitLabProject {
+  id: number;
+  name: string;
+  description?: string;
+  tag_list?: string[];
+  namespace?: {
+    name?: string;
+  };
+  creator_id?: number;
+}
 
 const tools = {
   listAllProjects: tool({
@@ -33,7 +43,7 @@ const tools = {
         sort: "asc",
         per_page: 100,
       };
-      let allProjects: any[] = [];
+  let allProjects: GitLabProject[] = [];
       let currentPage = 1;
 
       try {
@@ -46,7 +56,7 @@ const tools = {
             },
           });
           if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-          const projects: any[] = await response.json();
+          const projects: GitLabProject[] = await response.json();
           if (!projects.length) break;
           allProjects = allProjects.concat(projects);
           currentPage += 1;
