@@ -117,9 +117,9 @@ const ThreadWelcomeSuggestions: FC = () => {
     <div className="grid w-full gap-2 sm:grid-cols-2">
       {[
         {
-          title: "What are the advantages",
-          label: "of using Assistant Cloud?",
-          action: "What are the advantages of using Assistant Cloud?",
+          title: "What actions we can do",
+          label: "using you",
+          action: "What are the actions we can do using you?",
         },
         {
           title: "Write code to",

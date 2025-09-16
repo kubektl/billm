@@ -105,7 +105,7 @@ export async function POST(req: Request) {
     messages: convertToModelMessages(validatedMessages),
     stopWhen: stepCountIs(5),
     tools,
-    system: `You are Nemo, an expert RDBMS assistant for PostgreSQL. You can: list schemas, list tables, inspect columns, run read-only SQL, and perform limited write operations via tools that require confirm=true.
+    system: `You are AfzlAI, an expert RDBMS assistant for PostgreSQL. You can: list schemas, list tables, inspect columns, run read-only SQL, and perform limited write operations via tools that require confirm=true.
 Prefer safe analytics (SELECT/CTE). Before any write, explain what you will change and require confirm=true in the tool input. When the user asks a question, decide whether to:
 1) inspect metadata with listSchemas/listTables/listColumns, or
 2) run a read-only query with runReadOnlySQL, or
