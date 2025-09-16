@@ -2,10 +2,11 @@
 
 import type { FC } from "react";
 import { useEffect, useState } from "react";
-import { ArchiveIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { PlusIcon, SearchIcon, MoreVertical, Trash2, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
@@ -58,6 +59,30 @@ export const ThreadList: FC = () => {
 
   const handleNewChat = () => {
     router.push('/');
+  };
+
+  const handleDeleteChat = async (id: string) => {
+    try {
+      const res = await fetch(`/api/chats?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (res.ok || res.status === 204) {
+        setChats((prev) => prev.filter((c) => c.id !== id));
+      }
+    } catch (e) {
+      console.error('Delete failed', e);
+    }
+  };
+
+  const handleRenameChat = async (id: string) => {
+    const title = prompt('Rename chat to:');
+    if (!title) return;
+    try {
+      const res = await fetch(`/api/chats`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, title }) });
+      if (res.ok || res.status === 204) {
+        setChats((prev) => prev.map((c) => (c.id === id ? { ...c, title } : c)));
+      }
+    } catch (e) {
+      console.error('Rename failed', e);
+    }
   };
 
   const handleSearch = async (query: string) => {
@@ -166,16 +191,21 @@ export const ThreadList: FC = () => {
                     {new Date(chat.updatedAt).toLocaleDateString()}
                   </div>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    // TODO: Implement archive functionality
-                  }}
-                >
-                  <ArchiveIcon className="h-4 w-4" />
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
+                      <MoreVertical className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" onClick={(e: React.MouseEvent) => e.stopPropagation()}>
+                    <DropdownMenuItem onClick={() => handleRenameChat(chat.id)}>
+                      <Pencil className="h-4 w-4 mr-2" /> Rename
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleDeleteChat(chat.id)} className="text-red-600 focus:text-red-600">
+                      <Trash2 className="h-4 w-4 mr-2" /> Delete
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             ))}
             

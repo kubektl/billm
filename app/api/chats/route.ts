@@ -1,4 +1,4 @@
-import { listChats } from '@/lib/db';
+import { listChats, deleteChat, renameChat } from '@/lib/db';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -20,5 +20,34 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error('Failed to list chats:', error);
     return Response.json({ chats: [] }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get('id');
+  if (!id) return new Response('Missing id', { status: 400 });
+  try {
+    await deleteChat(id);
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    console.error('Failed to delete chat:', error);
+    return new Response('Failed to delete', { status: 500 });
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const body = await request.json();
+    const id = body?.id as string | undefined;
+    const title = body?.title as string | undefined;
+    if (!id || typeof title !== 'string' || title.trim().length === 0) {
+      return new Response('Invalid payload', { status: 400 });
+    }
+    await renameChat(id, title.trim());
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    console.error('Failed to rename chat:', error);
+    return new Response('Failed to rename', { status: 500 });
   }
 }

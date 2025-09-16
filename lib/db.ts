@@ -115,3 +115,10 @@ export async function deleteChat(id: string): Promise<void> {
     where: { id },
   });
 }
+
+export async function renameChat(id: string, title: string): Promise<void> {
+  await prisma.chat.update({
+    where: { id },
+    data: { title },
+  });
+}

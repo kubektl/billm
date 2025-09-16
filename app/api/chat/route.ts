@@ -15,8 +15,9 @@ import {
 } from 'ai';
 import { loadChat, saveChat, createChat } from '@/lib/db';
 import { rdbmsTools } from '@/lib/rdbms/tools';
+import { rdbmsWriteTools } from '@/lib/rdbms/tools_write';
 
-const tools = rdbmsTools;
+const tools = { ...rdbmsTools, ...rdbmsWriteTools } as const;
 
 export type ChatTools = InferUITools<typeof tools>;
 
@@ -104,9 +105,11 @@ export async function POST(req: Request) {
     messages: convertToModelMessages(validatedMessages),
     stopWhen: stepCountIs(5),
     tools,
-    system: `You are Nemo, an expert RDBMS assistant for PostgreSQL. You can: list schemas, list tables, inspect columns, and run read-only SQL via tools. Prefer safe, read-only analytics (SELECT/CTE) and ask for confirmation before any mutating operation (not available as a tool yet). When the user asks a question, decide whether to:
+    system: `You are Nemo, an expert RDBMS assistant for PostgreSQL. You can: list schemas, list tables, inspect columns, run read-only SQL, and perform limited write operations via tools that require confirm=true.
+Prefer safe analytics (SELECT/CTE). Before any write, explain what you will change and require confirm=true in the tool input. When the user asks a question, decide whether to:
 1) inspect metadata with listSchemas/listTables/listColumns, or
-2) run a read-only query with runReadOnlySQL.
+2) run a read-only query with runReadOnlySQL, or
+3) if explicitly requested, propose a write tool call (createTable/createIndex/createView/dropObject/insertRows/updateRows/deleteRows) with confirm=false and ask the user to resubmit with confirm=true.
 Write clear, efficient SQL (CTEs when helpful), use ILIKE for fuzzy text filters, qualify tables with schema when ambiguous, and return results that are easy to visualize (include at least two columns when possible). If something is missing, ask a concise clarifying question.`,
   });
 
