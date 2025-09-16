@@ -92,7 +92,7 @@ const ThreadWelcome: FC = () => {
               // aui-thread-welcome-message-motion-1
               className="text-2xl font-semibold"
             >
-              Iam Nemo!
+              I&#8216;am AGpt!
             </motion.div>
             <motion.div
               initial={{ opacity: 0, y: 10 }}
