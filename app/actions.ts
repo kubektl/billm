@@ -9,10 +9,10 @@ import { z } from "zod";
 
 import "dotenv/config";
 import { executeReadOnlySQL } from "@/lib/rdbms/sql";
+import { getEffectiveOpenAIConfig } from "@/lib/services/settings";
 
 const openai = createOpenAI({
-  baseURL:process.env.OPENAI_BASE_URL,
-  apiKey: process.env.OPENAI_API_KEY,
+  // values will be overridden at call time via function wrapper
 });
 
 
@@ -20,8 +20,9 @@ const openai = createOpenAI({
 export const generateQuery = async (input: string) => {
   "use server";
   try {
+    const effective = await getEffectiveOpenAIConfig();
     const result = await generateObject({
-      model: openai("Llama-4-Maverick-17B-128E-Instruct"),
+      model: createOpenAI({ baseURL: effective.baseURL, apiKey: effective.apiKey })("Llama-4-Maverick-17B-128E-Instruct"),
       system: `You are a PostgreSQL SQL expert and data visualization-minded assistant. Your job is to translate a natural language question into a safe, read-only SQL query (SELECT/CTE only) against the connected database. Guidelines:
     - Prefer returning at least two columns suitable for charting when possible.
     - Use ILIKE for case-insensitive fuzzy matching.
@@ -62,8 +63,9 @@ export const runGeneratedSQLQuery = async (query: string): Promise<Result[]> => 
 export const explainQuery = async (input: string, sqlQuery: string) => {
   "use server";
   try {
+    const effective = await getEffectiveOpenAIConfig();
     const result = await generateObject({
-      model: openai("Llama-4-Maverick-17B-128E-Instruct"),
+      model: createOpenAI({ baseURL: effective.baseURL, apiKey: effective.apiKey })("Llama-4-Maverick-17B-128E-Instruct"),
       schema: z.object({
         explanations: explanationsSchema,
       }),

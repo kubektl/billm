@@ -23,10 +23,9 @@ export type ChatTools = InferUITools<typeof tools>;
 
 export type ChatMessage = UIMessage<never, UIDataTypes, ChatTools>;
 
-const openai = createOpenAI({
-  baseURL: "https://api.cerebras.ai/v1",
-  apiKey: process.env.CEREBRAS_API_KEY,
-});
+import { getEffectiveOpenAIConfig } from '@/lib/services/settings';
+
+const openai = createOpenAI();
 
 // GET handler for resuming streams
 export async function GET(request: Request) {
@@ -100,8 +99,9 @@ export async function POST(req: Request) {
     }
   }
 
+  const effective = await getEffectiveOpenAIConfig();
   const result = streamText({
-    model: openai.chat("gpt-oss-120b"),
+    model: createOpenAI({ baseURL: effective.baseURL, apiKey: effective.apiKey }).chat("gpt-oss-120b"),
     messages: convertToModelMessages(validatedMessages),
     stopWhen: stepCountIs(5),
     tools,

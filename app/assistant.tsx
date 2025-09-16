@@ -24,6 +24,8 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { SearchModal } from "@/components/search-modal";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Settings } from "lucide-react";
+import { SettingsModal } from "@/components/settings-modal";
 
 export const Assistant = ({ 
   chatId, 
@@ -33,6 +35,7 @@ export const Assistant = ({
   initialMessages?: UIMessage[] 
 }) => {
   const [searchModalOpen, setSearchModalOpen] = React.useState(false);
+  const [settingsOpen, setSettingsOpen] = React.useState(false);
   
   const runtime = useChatRuntime({
     id: chatId,
@@ -81,6 +84,15 @@ export const Assistant = ({
                   <Search className="h-4 w-4" />
                   <span className="sr-only">Search chats</span>
                 </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setSettingsOpen(true)}
+                  className="h-8 w-8"
+                >
+                  <Settings className="h-4 w-4" />
+                  <span className="sr-only">Settings</span>
+                </Button>
                 <ThemeToggle />
               </div>
             </header>
@@ -95,6 +107,7 @@ export const Assistant = ({
         onOpenChange={setSearchModalOpen}
         onChatSelect={handleChatSelect}
       />
+      <SettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} />
     </AssistantRuntimeProvider>
   );
 };

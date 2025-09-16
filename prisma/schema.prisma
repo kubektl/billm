@@ -34,3 +34,13 @@ model Message {
   
   @@map("messages")
 }
+
+model AppSettings {
+  id            Int      @id @default(1)
+  openaiBaseUrl String?
+  openaiApiKey  String?
+  postgresUrl   String?
+  updatedAt     DateTime @updatedAt
+
+  @@map("app_settings")
+}
