@@ -8,10 +8,8 @@ import {
 import { createOpenAI } from '@ai-sdk/openai';
 import {
   type InferUITools,
-  type ToolSet,
   type UIDataTypes,
   stepCountIs,
-  tool,
 } from 'ai';
 import { loadChat, saveChat, createChat } from '@/lib/db';
 import { rdbmsTools } from '@/lib/rdbms/tools';
