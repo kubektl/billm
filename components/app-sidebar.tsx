@@ -26,7 +26,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     <Image src="/nemo.png" alt="Nemo" width={16} height={16} className="size-4" />
                   </div>
                   <div className="flex flex-col gap-0.5 leading-none">
-                    <span className="font-semibold">Nemo</span>
+                    <span className="font-semibold">DLM</span>
                   </div>
                 </Link>
               </SidebarMenuButton>
