@@ -22,6 +22,7 @@ COPY . .
 # Before the prisma migrate step 
 RUN apk add --no-cache openssl
 
+
 RUN npx prisma migrate reset --force
 RUN npx prisma generate
 RUN npx prisma migrate deploy
