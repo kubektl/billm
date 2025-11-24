@@ -26,6 +26,8 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Settings } from "lucide-react";
 import { SettingsModal } from "@/components/settings-modal";
+import { ArtifactProvider, useArtifacts } from "@/lib/contexts/artifact-context";
+import { ArtifactPane } from "@/components/artifacts/artifact-pane";
 
 export const Assistant = ({ 
   chatId, 
@@ -53,11 +55,35 @@ export const Assistant = ({
   };
 
   return (
+    <ArtifactProvider>
+      <AssistantInner 
+        runtime={runtime}
+        searchModalOpen={searchModalOpen}
+        setSearchModalOpen={setSearchModalOpen}
+        settingsOpen={settingsOpen}
+        setSettingsOpen={setSettingsOpen}
+        handleChatSelect={handleChatSelect}
+      />
+    </ArtifactProvider>
+  );
+};
+
+const AssistantInner: React.FC<{
+  runtime: ReturnType<typeof useChatRuntime>;
+  searchModalOpen: boolean;
+  setSearchModalOpen: (open: boolean) => void;
+  settingsOpen: boolean;
+  setSettingsOpen: (open: boolean) => void;
+  handleChatSelect: (chatId: string) => void;
+}> = ({ runtime, searchModalOpen, setSearchModalOpen, settingsOpen, setSettingsOpen, handleChatSelect }) => {
+  const { currentArtifact, isPaneOpen, closePane, paneWidth, setPaneWidth } = useArtifacts();
+
+  return (
     <AssistantRuntimeProvider runtime={runtime}>
       <SidebarProvider>
-        <div className="flex h-dvh w-full pr-0.5">
+        <div className="flex h-dvh w-full pr-0.5 relative">
           <AppSidebar />
-          <SidebarInset>
+          <SidebarInset className={isPaneOpen ? "lg:mr-0" : ""}>
             <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
               <SidebarTrigger />
               <Separator orientation="vertical" className="mr-2 h-4" />
@@ -100,6 +126,15 @@ export const Assistant = ({
               <Thread />
             </div>
           </SidebarInset>
+          
+          {/* Artifact Pane */}
+          <ArtifactPane
+            artifact={currentArtifact}
+            isOpen={isPaneOpen}
+            onClose={closePane}
+            onResize={setPaneWidth}
+            paneWidth={paneWidth}
+          />
         </div>
       </SidebarProvider>
       <SearchModal 
