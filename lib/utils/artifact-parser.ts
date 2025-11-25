@@ -11,12 +11,12 @@ export function parseArtifactsFromMessage(
   if (!content) return [];
 
   const artifacts: ParsedArtifact[] = [];
-  const fenceRegex = /```(?<lang>[a-zA-Z]+)\s*\n([\s\S]*?)(```|$)/g;
+  const fenceRegex = /```([a-zA-Z]+)\s*\n([\s\S]*?)(```|$)/g;
   let match: RegExpExecArray | null;
   let index = 0;
 
   while ((match = fenceRegex.exec(content)) !== null) {
-    const language = match.groups?.lang?.toLowerCase();
+    const language = match[1]?.toLowerCase();
     if (!language || !ARTIFACT_LANGS.includes(language)) continue;
 
     const body = match[2] ?? "";
