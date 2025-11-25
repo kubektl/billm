@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import type { Artifact } from "@/lib/types/artifact";
 
 interface ArtifactContextType {
@@ -8,8 +8,7 @@ interface ArtifactContextType {
   currentArtifact: Artifact | null;
   isPaneOpen: boolean;
   paneWidth: number;
-  addArtifact: (artifact: Artifact) => void;
-  registerArtifactsForMessage: (messageId: string, artifacts: Artifact[]) => void;
+  upsertArtifact: (artifact: Artifact, options?: { autoOpen?: boolean }) => boolean;
   openArtifact: (artifactId: string) => void;
   closePane: () => void;
   setPaneWidth: (width: number) => void;
@@ -24,38 +23,60 @@ export const ArtifactProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [isPaneOpen, setIsPaneOpen] = useState(false);
   const [paneWidth, setPaneWidth] = useState(600);
 
-  const addArtifact = useCallback((artifact: Artifact) => {
-    setArtifacts((prev) => {
-      if (prev.some((a) => a.id === artifact.id)) {
-        return prev;
-      }
-      return [...prev, artifact];
-    });
-  }, []);
-
-  const registerArtifactsForMessage = useCallback(
-    (messageId: string, newArtifacts: Artifact[]) => {
-      if (!newArtifacts.length) return;
+  const upsertArtifact = useCallback(
+    (incoming: Artifact, options?: { autoOpen?: boolean }) => {
+      let nextArtifact: Artifact | null = null;
+      let added = false;
       setArtifacts((prev) => {
-        const withoutMessage = prev.filter((artifact) => artifact.messageId !== messageId);
-        const deduped = newArtifacts.filter(
-          (artifact) =>
-            !withoutMessage.some((existing) => existing.id === artifact.id) &&
-            artifact.messageId === messageId,
-        );
-        return [...withoutMessage, ...deduped];
+        const existingIndex = prev.findIndex((a) => a.id === incoming.id);
+        if (existingIndex >= 0) {
+          const existing = prev[existingIndex];
+          if (
+            existing.code === incoming.code &&
+            existing.status === incoming.status &&
+            existing.title === incoming.title
+          ) {
+            nextArtifact = existing;
+            return prev;
+          }
+          const updated: Artifact = {
+            ...existing,
+            ...incoming,
+            timestamp: Date.now(),
+          };
+          const clone = [...prev];
+          clone[existingIndex] = updated;
+          nextArtifact = updated;
+          return clone;
+        }
+        const created: Artifact = {
+          ...incoming,
+          timestamp: incoming.timestamp ?? Date.now(),
+        };
+        nextArtifact = created;
+        added = true;
+        return [...prev, created];
       });
+
+      if (options?.autoOpen && added && nextArtifact) {
+        setCurrentArtifact(nextArtifact);
+        setIsPaneOpen(true);
+      }
+      return added;
     },
     [],
   );
 
-  const openArtifact = useCallback((artifactId: string) => {
-    const artifact = artifacts.find((a) => a.id === artifactId);
-    if (artifact) {
-      setCurrentArtifact(artifact);
-      setIsPaneOpen(true);
-    }
-  }, [artifacts]);
+  const openArtifact = useCallback(
+    (artifactId: string) => {
+      const artifact = artifacts.find((a) => a.id === artifactId);
+      if (artifact) {
+        setCurrentArtifact(artifact);
+        setIsPaneOpen(true);
+      }
+    },
+    [artifacts],
+  );
 
   const closePane = useCallback(() => {
     setIsPaneOpen(false);
@@ -66,6 +87,14 @@ export const ArtifactProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return artifacts.filter((a) => a.messageId === messageId);
   }, [artifacts]);
 
+  useEffect(() => {
+    if (!currentArtifact) return;
+    const updated = artifacts.find((a) => a.id === currentArtifact.id);
+    if (updated && updated !== currentArtifact) {
+      setCurrentArtifact(updated);
+    }
+  }, [artifacts, currentArtifact]);
+
   return (
     <ArtifactContext.Provider
       value={{
@@ -73,8 +102,7 @@ export const ArtifactProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         currentArtifact,
         isPaneOpen,
         paneWidth,
-        addArtifact,
-        registerArtifactsForMessage,
+        upsertArtifact,
         openArtifact,
         closePane,
         setPaneWidth,

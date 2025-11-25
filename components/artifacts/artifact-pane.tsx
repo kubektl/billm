@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Eye, Code2, List, Copy, Share2 } from "lucide-react";
+import { X, Eye, Code2, List, Copy, Share2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ArtifactViewer } from "./artifact-viewer";
 import { ArtifactCodeView } from "./artifact-code-view";
@@ -186,6 +186,12 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
                   <p className="text-sm text-muted-foreground mt-1">{artifact.description}</p>
                 )}
               </div>
+              {artifact.status === "streaming" && (
+                <div className="px-6 py-2 border-b border-border bg-amber-50 text-amber-700 flex items-center gap-2 text-sm">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Assistant is still streaming this artifact...</span>
+                </div>
+              )}
 
               {/* Rendered View */}
               {showRendered && (

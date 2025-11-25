@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { transform } from "@babel/standalone";
+import * as Babel from "@babel/standalone";
 import * as ReactDOM from "react-dom/client";
 import * as Recharts from "recharts";
 import { cn } from "@/lib/utils";
@@ -40,13 +40,13 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({ code, className 
           throw new Error("Relative imports are not supported inside artifacts. Please inline the code or reference supported libraries only.");
         }
 
-        const transformedCode = transform(code, {
+        const transformedCode = Babel.transform(code, {
           filename: "artifact.tsx",
           presets: [
             ["typescript", { isTSX: true, allExtensions: true }],
             ["react", { runtime: "automatic" }],
           ],
-          plugins: [["transform-modules-commonjs"]],
+          plugins: ["transform-modules-commonjs"],
         }).code;
 
         if (!transformedCode) {

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { FileCode2 } from "lucide-react";
+import { FileCode2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Artifact } from "@/lib/types/artifact";
 
@@ -36,7 +36,14 @@ export const ArtifactTrigger: React.FC<ArtifactTriggerProps> = ({
       >
         <FileCode2 className="h-4 w-4" />
         <span className="text-sm font-medium">{artifact.title}</span>
-        <span className="text-xs text-muted-foreground">Interactive artifact</span>
+        {artifact.status === "streaming" ? (
+          <span className="flex items-center gap-1 text-xs text-amber-500">
+            <Loader2 className="h-3 w-3 animate-spin" />
+            Streaming...
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">Interactive artifact</span>
+        )}
       </button>
     </motion.div>
   );

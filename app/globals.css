@@ -223,4 +223,8 @@
       scrollbar-color: oklch(0.705 0.015 286.067 / 25%) transparent;
     }
   }
+
+  .aui-artifact-hidden {
+    display: none !important;
+  }
 }

@@ -275,13 +275,13 @@ const AssistantMessage: FC = () => {
 
         {/* aui-assistant-message-content */}
         <div className="text-foreground col-span-2 col-start-2 row-start-1 ml-4 leading-7 break-words">
+          <ArtifactDetector />
           <MessagePrimitive.Content
             components={{
               Text: MarkdownText,
               tools: { Fallback: ToolFallback },
             }}
           />
-          <ArtifactDetector />
           <MessageError />
         </div>
 
