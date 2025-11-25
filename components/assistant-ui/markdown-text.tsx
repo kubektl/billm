@@ -10,13 +10,10 @@ import {
 } from "@assistant-ui/react-markdown";
 import remarkGfm from "remark-gfm";
 import { FC, memo, useState } from "react";
-import * as React from "react";
 import { CheckIcon, CopyIcon } from "lucide-react";
 
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
 import { cn } from "@/lib/utils";
-import { ArtifactCodeBlock } from "./artifact-code-block";
-import { MessagePrimitive } from "@assistant-ui/react";
 
 const MarkdownTextImpl = () => {
   return (
@@ -37,40 +34,14 @@ const CodeHeader: FC<CodeHeaderProps> = ({ language, code }) => {
     copyToClipboard(code);
   };
 
-  // Try to get message ID from DOM or generate one
-  const [messageId, setMessageId] = React.useState<string | undefined>(undefined);
-  
-  React.useEffect(() => {
-    // Try to find message ID from DOM
-    const messageElement = document.querySelector('[data-role="assistant"]');
-    if (messageElement) {
-      const id = messageElement.getAttribute('data-message-id') || 
-                 messageElement.closest('[data-message-id]')?.getAttribute('data-message-id') ||
-                 `msg-${Date.now()}`;
-      setMessageId(id);
-    } else {
-      // Generate a temporary ID
-      setMessageId(`msg-${Date.now()}`);
-    }
-  }, []);
-
-  // Check if this should be an artifact
-  const isArtifact = language === "react" || language === "tsx" || language === "jsx" ||
-                     (code && (code.includes("export") || (code.includes("const") && code.includes("= () =>"))));
-
   return (
-    <>
-      {isArtifact && messageId && (
-        <ArtifactCodeBlock code={code || ""} language={language} messageId={messageId} />
-      )}
-      <div className="flex items-center justify-between gap-4 rounded-t-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white">
-        <span className="lowercase [&>span]:text-xs">{language}</span>
-        <TooltipIconButton tooltip="Copy" onClick={onCopy}>
-          {!isCopied && <CopyIcon />}
-          {isCopied && <CheckIcon />}
-        </TooltipIconButton>
-      </div>
-    </>
+    <div className="flex items-center justify-between gap-4 rounded-t-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white">
+      <span className="lowercase [&>span]:text-xs">{language}</span>
+      <TooltipIconButton tooltip="Copy" onClick={onCopy}>
+        {!isCopied && <CopyIcon />}
+        {isCopied && <CheckIcon />}
+      </TooltipIconButton>
+    </div>
   );
 };
 

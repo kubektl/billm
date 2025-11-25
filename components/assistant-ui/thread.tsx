@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { MarkdownText } from "./markdown-text";
 import { ToolFallback } from "./tool-fallback";
+import { ArtifactDetector } from "./artifact-detector";
 
 export const Thread: FC = () => {
   return (
@@ -280,6 +281,7 @@ const AssistantMessage: FC = () => {
               tools: { Fallback: ToolFallback },
             }}
           />
+          <ArtifactDetector />
           <MessageError />
         </div>
 

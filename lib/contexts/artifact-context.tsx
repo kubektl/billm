@@ -9,6 +9,7 @@ interface ArtifactContextType {
   isPaneOpen: boolean;
   paneWidth: number;
   addArtifact: (artifact: Artifact) => void;
+  registerArtifactsForMessage: (messageId: string, artifacts: Artifact[]) => void;
   openArtifact: (artifactId: string) => void;
   closePane: () => void;
   setPaneWidth: (width: number) => void;
@@ -25,13 +26,28 @@ export const ArtifactProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const addArtifact = useCallback((artifact: Artifact) => {
     setArtifacts((prev) => {
-      // Avoid duplicates
       if (prev.some((a) => a.id === artifact.id)) {
         return prev;
       }
       return [...prev, artifact];
     });
   }, []);
+
+  const registerArtifactsForMessage = useCallback(
+    (messageId: string, newArtifacts: Artifact[]) => {
+      if (!newArtifacts.length) return;
+      setArtifacts((prev) => {
+        const withoutMessage = prev.filter((artifact) => artifact.messageId !== messageId);
+        const deduped = newArtifacts.filter(
+          (artifact) =>
+            !withoutMessage.some((existing) => existing.id === artifact.id) &&
+            artifact.messageId === messageId,
+        );
+        return [...withoutMessage, ...deduped];
+      });
+    },
+    [],
+  );
 
   const openArtifact = useCallback((artifactId: string) => {
     const artifact = artifacts.find((a) => a.id === artifactId);
@@ -58,6 +74,7 @@ export const ArtifactProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         isPaneOpen,
         paneWidth,
         addArtifact,
+        registerArtifactsForMessage,
         openArtifact,
         closePane,
         setPaneWidth,

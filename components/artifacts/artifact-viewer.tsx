@@ -36,80 +36,50 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({ code, className 
           containerRef.current.innerHTML = "";
         }
 
-        // Transform JSX to JavaScript using Babel
+        if (/import\s+.+from\s+['"]\./.test(code)) {
+          throw new Error("Relative imports are not supported inside artifacts. Please inline the code or reference supported libraries only.");
+        }
+
         const transformedCode = transform(code, {
-          presets: ["react"],
-          plugins: [],
+          filename: "artifact.tsx",
+          presets: [
+            ["typescript", { isTSX: true, allExtensions: true }],
+            ["react", { runtime: "automatic" }],
+          ],
+          plugins: [["transform-modules-commonjs"]],
         }).code;
 
         if (!transformedCode) {
           throw new Error("Failed to transform code");
         }
 
-        // Create a module-like environment
-        const moduleExports: any = {};
-        const module = { exports: moduleExports };
-        
-        // Wrap the code to handle exports
-        const wrappedCode = `
-          ${transformedCode}
-          
-          // Return the default export or named component
-          if (typeof exports !== 'undefined' && exports.default) {
-            return exports.default;
-          }
-          if (typeof module !== 'undefined' && module.exports && module.exports.default) {
-            return module.exports.default;
-          }
-          // Try to find common component names
-          if (typeof CompleteGraphAnalysis !== 'undefined') {
-            return CompleteGraphAnalysis;
-          }
-          // Last resort: return the last evaluated expression if it's a function
-          return null;
-        `;
+        const sandboxRequire = (moduleName: string) => {
+          if (moduleName === "react") return React;
+          if (moduleName === "recharts") return Recharts;
+          throw new Error(`Unsupported import "${moduleName}". Only React and Recharts are bundled.`);
+        };
 
-        // Create execution context with all necessary imports
-        const executeInContext = new Function(
-          "React",
-          "ReactDOM",
-          "Recharts",
+        const module = { exports: {} as any };
+        const runner = new Function(
+          "require",
           "module",
           "exports",
-          wrappedCode
+          `
+            ${transformedCode}
+            return module.exports;
+          `,
         );
 
-        // Execute and get component
-        const Component = executeInContext(React, ReactDOM, Recharts, module, moduleExports);
+        const executed = runner(sandboxRequire, module, module.exports);
+        const Candidate = executed?.default ?? executed;
 
-        // If no component found, try to evaluate the code directly and look for components
-        let FinalComponent = Component;
-        if (!FinalComponent || typeof FinalComponent !== "function") {
-          // Try direct evaluation
-          try {
-            const directEval = new Function(
-              "React",
-              "Recharts",
-              `
-                ${transformedCode}
-                // Return any exported component
-                return typeof CompleteGraphAnalysis !== 'undefined' ? CompleteGraphAnalysis : 
-                       (typeof exports !== 'undefined' && exports.default ? exports.default : null);
-              `
-            );
-            FinalComponent = directEval(React, Recharts);
-          } catch (e) {
-            console.warn("Direct evaluation failed:", e);
-          }
-        }
-
-        if (!FinalComponent || typeof FinalComponent !== "function") {
-          throw new Error("No valid React component found in code. Make sure your component is exported or defined. Component must be a function or class.");
+        if (!Candidate || typeof Candidate !== "function") {
+          throw new Error("No valid React component exported. Make sure to export a component (e.g., export default MyChart).");
         }
 
         // Render the component
         const root = ReactDOM.createRoot(containerRef.current!);
-        root.render(React.createElement(FinalComponent));
+        root.render(React.createElement(Candidate));
         rootRef.current = root;
         setIsLoading(false);
       } catch (err) {
