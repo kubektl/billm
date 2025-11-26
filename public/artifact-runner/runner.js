@@ -22,6 +22,23 @@
     if (!window.Babel) throw new Error("Babel failed to load inside artifact runner.");
   }
 
+  function createRequire() {
+    const moduleMap = {
+      react: window.React,
+      "react/jsx-runtime": window.React,
+      "react/jsx-dev-runtime": window.React,
+      "react-dom": window.ReactDOM,
+      recharts: window.Recharts,
+    };
+
+    return function requireShim(name) {
+      if (!(name in moduleMap)) {
+        throw new Error(`Artifact tried to import unsupported module "${name}".`);
+      }
+      return moduleMap[name];
+    };
+  }
+
   window.addEventListener("message", (event) => {
     const payload = event.data || {};
     if (typeof payload.code !== "string") return;
@@ -39,15 +56,15 @@
 
       const module = { exports: {} };
       const exports = module.exports;
+      const require = createRequire();
       const executor = new Function(
-        "React",
-        "Recharts",
+        "require",
         "module",
         "exports",
         transformed + ";return module.exports;",
       );
 
-      const executed = executor(window.React, window.Recharts, module, exports);
+      const executed = executor(require, module, exports);
       const componentCandidate = executed?.default ?? module.exports?.default ?? executed;
 
       if (typeof componentCandidate !== "function") {
