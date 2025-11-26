@@ -34,8 +34,10 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
   );
 
   useEffect(() => {
-    setRenderStatus("loading");
-  }, [artifact.id, artifact.code]);
+    if (artifact) {
+      setRenderStatus("loading");
+    }
+  }, [artifact?.id, artifact?.code]);
 
   if (!artifact) return null;
 
