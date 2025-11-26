@@ -6,16 +6,23 @@ import { cn } from "@/lib/utils";
 interface ArtifactIframeRunnerProps {
   code: string;
   className?: string;
+  onStatusChange?: (status: "loading" | "ready" | "error", message?: string) => void;
 }
 
 export const ArtifactIframeRunner: React.FC<ArtifactIframeRunnerProps> = ({
   code,
   className,
+  onStatusChange,
 }) => {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [iframeReady, setIframeReady] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const renderId = useMemo(() => crypto.randomUUID(), [code]);
+
+  useEffect(() => {
+    setErrorMessage(null);
+    onStatusChange?.("loading");
+  }, [code, onStatusChange]);
 
   useEffect(() => {
     if (!iframeReady) return;
@@ -35,8 +42,10 @@ export const ArtifactIframeRunner: React.FC<ArtifactIframeRunnerProps> = ({
       if (data.renderId !== renderId) return;
       if (data.status === "error") {
         setErrorMessage(data.message || "Failed to render artifact.");
+        onStatusChange?.("error", data.message);
       } else {
         setErrorMessage(null);
+        onStatusChange?.("ready");
       }
     };
 

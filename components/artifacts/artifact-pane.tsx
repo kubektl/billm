@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Eye, Code2, List, Copy, Share2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,13 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
 }) => {
   const [viewMode, setViewMode] = useState<ArtifactViewMode>("rendered");
   const [showArtifactList, setShowArtifactList] = useState(false);
+  const [renderStatus, setRenderStatus] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
+
+  useEffect(() => {
+    setRenderStatus("loading");
+  }, [artifact.id, artifact.code]);
 
   if (!artifact) return null;
 
@@ -38,8 +45,11 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
     }
   };
 
-  const showRendered = viewMode === "rendered" || viewMode === "both";
-  const showCode = viewMode === "code" || viewMode === "both";
+  const showRendered = viewMode === "rendered";
+  const showCode = viewMode === "code";
+  const isLoading =
+    renderStatus === "loading" || artifact.status === "streaming";
+  const isError = renderStatus === "error";
 
   return (
     <AnimatePresence>
@@ -78,7 +88,7 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
 
             {/* Header with S feature buttons */}
             <div className="flex items-center justify-between border-b border-border px-4 py-3 bg-muted/30">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
                 {/* S Feature: Index/List button */}
                 <Button
                   variant="ghost"
@@ -90,43 +100,48 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
                   <List className="h-4 w-4" />
                 </Button>
 
-                {/* S Feature: Eye button (rendered view) */}
-                <Button
-                  variant={showRendered ? "default" : "ghost"}
-                  size="icon"
-                  onClick={() => {
-                    if (viewMode === "rendered") {
-                      setViewMode("code");
-                    } else if (viewMode === "code") {
-                      setViewMode("both");
-                    } else {
-                      setViewMode("rendered");
-                    }
-                  }}
-                  className="h-8 w-8"
-                  title="Toggle rendered view"
+                {/* Segmented toggle */}
+                <div
+                  role="radiogroup"
+                  aria-label="Artifact view mode"
+                  className="group/segmented-control relative inline-flex h-8 w-fit cursor-pointer rounded-[.625rem] bg-muted text-sm font-medium"
                 >
-                  <Eye className="h-4 w-4" />
-                </Button>
-
-                {/* S Feature: Code button */}
-                <Button
-                  variant={showCode ? "default" : "ghost"}
-                  size="icon"
-                  onClick={() => {
-                    if (viewMode === "code") {
-                      setViewMode("rendered");
-                    } else if (viewMode === "rendered") {
-                      setViewMode("both");
-                    } else {
-                      setViewMode("code");
-                    }
-                  }}
-                  className="h-8 w-8"
-                  title="Toggle code view"
-                >
-                  <Code2 className="h-4 w-4" />
-                </Button>
+                  {[
+                    { key: "rendered" as const, icon: Eye, label: "Preview" },
+                    { key: "code" as const, icon: Code2, label: "Code" },
+                  ].map((option, index) => {
+                    const active = viewMode === option.key;
+                    return (
+                      <button
+                        key={option.key}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        aria-label={option.label}
+                        tabIndex={active ? -1 : 0}
+                        onClick={() => setViewMode(option.key)}
+                        className={cn(
+                          "flex h-[30px] min-w-[3rem] items-center gap-1.5 px-3 text-muted-foreground transition-colors duration-200 focus-visible:outline-none",
+                          active && "text-foreground",
+                        )}
+                      >
+                        <option.icon className="h-4 w-4" />
+                        <span className="text-xs font-medium">{option.label}</span>
+                      </button>
+                    );
+                  })}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 px-0.5 py-0.5 transition-[opacity] duration-200"
+                  >
+                    <div
+                      className="h-full w-1/2 rounded-[.55rem] bg-background shadow-sm transition-transform duration-200"
+                      style={{
+                        transform: `translateX(${viewMode === "code" ? "100%" : "0%"})`,
+                      }}
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="flex items-center gap-2">
@@ -186,33 +201,47 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
                   <p className="text-sm text-muted-foreground mt-1">{artifact.description}</p>
                 )}
               </div>
-              {artifact.status === "streaming" && (
+              {(artifact.status === "streaming" || renderStatus === "loading") && (
                 <div className="px-6 py-2 border-b border-border bg-amber-50 text-amber-700 flex items-center gap-2 text-sm">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Assistant is still streaming this artifact...</span>
+                  <span>
+                    {artifact.status === "streaming"
+                      ? "Assistant is still streaming this artifact..."
+                      : "Rendering artifact..."}
+                  </span>
+                </div>
+              )}
+              {isError && (
+                <div className="px-6 py-2 border-b border-border bg-red-50 text-red-600 flex items-center gap-2 text-sm">
+                  <span>Unable to render artifact. Check the code for errors.</span>
                 </div>
               )}
 
               {/* Rendered View */}
               {showRendered && (
-                <div className="flex-1 overflow-y-auto p-6">
-                  <ArtifactViewer code={artifact.code} />
+                <div className="relative flex-1 overflow-hidden">
+                  <div className="h-full overflow-y-auto p-6">
+                    <ArtifactViewer
+                      code={artifact.code}
+                      onStatusChange={(status) => setRenderStatus(status)}
+                    />
+                  </div>
+                  {renderStatus === "loading" && (
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-start pt-10">
+                      <div className="rounded-full border border-primary/20 bg-background/80 px-4 py-1 text-sm font-medium text-primary shadow animate-pulse">
+                        Rendering artifact…
+                      </div>
+                      <div className="mt-2 h-0.5 w-32 animate-pulse bg-gradient-to-r from-primary/10 via-primary/70 to-primary/10" />
+                    </div>
+                  )}
                 </div>
               )}
 
               {/* Code View */}
               {showCode && (
-                <div className={cn(
-                  "overflow-y-auto",
-                  viewMode === "both" ? "h-1/2 border-t border-border" : "flex-1"
-                )}>
+                <div className="flex-1 overflow-y-auto border-t border-border">
                   <ArtifactCodeView code={artifact.code} />
                 </div>
-              )}
-
-              {/* Split view divider */}
-              {viewMode === "both" && (
-                <div className="h-1 bg-border" />
               )}
             </div>
           </motion.div>

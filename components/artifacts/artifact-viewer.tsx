@@ -1,16 +1,34 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { ArtifactIframeRunner } from "./artifact-iframe-runner";
 import { cn } from "@/lib/utils";
 
 interface ArtifactViewerProps {
   code: string;
   className?: string;
+  onStatusChange?: (status: "loading" | "ready" | "error", message?: string) => void;
 }
 
-export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({ code, className }) => {
-  if (/import\s+.+from\s+['"]\./.test(code)) {
+export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
+  code,
+  className,
+  onStatusChange,
+}) => {
+  const hasRelativeImport = /import\s+.+from\s+['"]\./.test(code);
+
+  useEffect(() => {
+    if (hasRelativeImport) {
+      onStatusChange?.(
+        "error",
+        "Relative imports are not supported inside artifacts. Please inline your component or reference supported libraries such as React and Recharts.",
+      );
+    } else {
+      onStatusChange?.("loading");
+    }
+  }, [hasRelativeImport, code, onStatusChange]);
+
+  if (hasRelativeImport) {
     return (
       <div
         className={cn(
@@ -26,7 +44,7 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({ code, className 
 
   return (
     <div className={cn("h-full min-h-[200px] w-full", className)}>
-      <ArtifactIframeRunner code={code} />
+      <ArtifactIframeRunner code={code} onStatusChange={onStatusChange} />
     </div>
   );
 };
