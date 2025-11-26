@@ -8,6 +8,8 @@ const RUNNER_HTML = String.raw`<!DOCTYPE html>
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self';"
     />
+    <script src="/js/browser@4.js"></script>
+
     <style>
       * { box-sizing: border-box; }
       body {
