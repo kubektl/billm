@@ -23,9 +23,8 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
         "error",
         "Relative imports are not supported inside artifacts. Please inline your component or reference supported libraries such as React and Recharts.",
       );
-    } else {
-      onStatusChange?.("loading");
     }
+    // Don't set loading here - let ArtifactIframeRunner handle status updates
   }, [hasRelativeImport, code, onStatusChange]);
 
   if (hasRelativeImport) {

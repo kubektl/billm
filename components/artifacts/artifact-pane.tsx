@@ -34,10 +34,12 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
   );
 
   useEffect(() => {
+    // Only reset to loading when switching to a different artifact
+    // The iframe runner will handle status updates for code changes
     if (artifact) {
       setRenderStatus("loading");
     }
-  }, [artifact?.id, artifact?.code]);
+  }, [artifact?.id]);
 
   if (!artifact) return null;
 
@@ -230,10 +232,19 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
                   </div>
                   {renderStatus === "loading" && (
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-start pt-10">
-                      <div className="rounded-full border border-primary/20 bg-background/80 px-4 py-1 text-sm font-medium text-primary shadow animate-pulse">
-                        Rendering artifact…
+                      <div className="relative inline-block">
+                        <div className="text-sm font-medium text-primary">
+                          Rendering artifact…
+                        </div>
+                        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                          <div
+                            className="h-full w-1/2 bg-gradient-to-r from-transparent via-foreground/60 to-transparent blur-xl"
+                            style={{
+                              animation: "thinking 3s infinite linear",
+                            }}
+                          />
+                        </div>
                       </div>
-                      <div className="mt-2 h-0.5 w-32 animate-pulse bg-gradient-to-r from-primary/10 via-primary/70 to-primary/10" />
                     </div>
                   )}
                 </div>

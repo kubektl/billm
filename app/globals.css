@@ -227,4 +227,13 @@
   .aui-artifact-hidden {
     display: none !important;
   }
+
+  @keyframes thinking {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
 }

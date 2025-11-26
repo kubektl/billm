@@ -43,7 +43,7 @@ export const ArtifactIframeRunner: React.FC<ArtifactIframeRunnerProps> = ({
       if (data.status === "error") {
         setErrorMessage(data.message || "Failed to render artifact.");
         onStatusChange?.("error", data.message);
-      } else {
+      } else if (data.status === "ok") {
         setErrorMessage(null);
         onStatusChange?.("ready");
       }
@@ -51,7 +51,7 @@ export const ArtifactIframeRunner: React.FC<ArtifactIframeRunnerProps> = ({
 
     window.addEventListener("message", handler);
     return () => window.removeEventListener("message", handler);
-  }, [renderId]);
+  }, [renderId, onStatusChange]);
 
   return (
     <div className={cn("relative h-full w-full", className)}>
