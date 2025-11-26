@@ -32,9 +32,7 @@ const RUNNER_HTML = String.raw`<!DOCTYPE html>
   </head>
   <body>
     <div id="root"></div>
-    <script src="/js/react.production.min.js"></script>
-    <script src="/js/react-dom.production.min.js"></script>
-    <script src="/js/Recharts.js"></script>
+    <script src="/js/3581-8627e13f4c73b8c5.js"></script>
     <script src="/js/babel.min.js"></script>
     <script src="/artifact-runner/runner.js"></script>
   </body>
