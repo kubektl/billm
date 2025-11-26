@@ -45,7 +45,7 @@ export const configSchema = z
       .describe("Mapping of data keys to color values for chart elements")
       .optional(),
     legend: z.boolean().describe("Whether to show legend"),
-  })
+  })  
   .describe("Chart configuration object");
 
 
