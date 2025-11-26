@@ -21,11 +21,12 @@ export const ArtifactIframeRunner: React.FC<ArtifactIframeRunnerProps> = ({
     if (!iframeReady) return;
     const target = iframeRef.current?.contentWindow;
     if (!target) return;
-    target.postMessage({ code, renderId }, "*");
+    target.postMessage({ code, renderId }, window.location.origin);
   }, [code, iframeReady, renderId]);
 
   useEffect(() => {
     const handler = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
       if (event.source !== iframeRef.current?.contentWindow) return;
       const data = event.data || {};
       if (data.renderId !== renderId) return;
