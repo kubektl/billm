@@ -5,6 +5,7 @@ import {
   ActionBarPrimitive,
   BranchPickerPrimitive,
   ErrorPrimitive,
+  useMessage,
 } from "@assistant-ui/react";
 import type { FC } from "react";
 import {
@@ -259,6 +260,7 @@ const MessageError: FC = () => {
 };
 
 const AssistantMessage: FC = () => {
+  const message = useMessage();
   return (
     <MessagePrimitive.Root asChild>
       <motion.div
@@ -267,6 +269,7 @@ const AssistantMessage: FC = () => {
         initial={{ y: 5, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         data-role="assistant"
+        data-message-id={message?.id}
       >
         {/* aui-assistant-message-avatar */}
         <div className="ring-border bg-background col-start-1 row-start-1 flex size-8 shrink-0 items-center justify-center rounded-full ring-1">

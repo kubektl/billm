@@ -54,22 +54,43 @@ export const ArtifactDetector: React.FC = () => {
     if (!messageRoot) return;
     const hiddenNodes: HTMLElement[] = [];
 
-    if (artifacts.length > 0) {
-      messageRoot.querySelectorAll("pre").forEach((pre) => {
-        const codeElement = pre.querySelector("code");
-        if (!codeElement) return;
-        const langClass = codeElement.className || "";
-        if (/language-(tsx|jsx)/.test(langClass)) {
-          pre.classList.add("aui-artifact-hidden");
-          hiddenNodes.push(pre as HTMLElement);
-        }
-      });
-    }
+    const hideArtifactCodeBlocks = () => {
+      // Remove previous hiding
+      hiddenNodes.forEach((node) => node.classList.remove("aui-artifact-hidden"));
+      hiddenNodes.length = 0;
+
+      if (artifacts.length > 0) {
+        messageRoot.querySelectorAll("pre").forEach((pre) => {
+          const codeElement = pre.querySelector("code");
+          if (!codeElement) return;
+          const langClass = codeElement.className || "";
+          // Match language-tsx, language-jsx, or just tsx/jsx in class name
+          if (/language-(tsx|jsx)|^tsx$|^jsx$/.test(langClass)) {
+            pre.classList.add("aui-artifact-hidden");
+            hiddenNodes.push(pre as HTMLElement);
+          }
+        });
+      }
+    };
+
+    // Hide immediately
+    hideArtifactCodeBlocks();
+
+    // Watch for new code blocks being added during streaming
+    const observer = new MutationObserver(() => {
+      hideArtifactCodeBlocks();
+    });
+
+    observer.observe(messageRoot, {
+      childList: true,
+      subtree: true,
+    });
 
     return () => {
+      observer.disconnect();
       hiddenNodes.forEach((node) => node.classList.remove("aui-artifact-hidden"));
     };
-  }, [artifactsSignature, message?.id]);
+  }, [artifactsSignature, message?.id, artifacts.length]);
 
   if (artifacts.length === 0) return null;
 
