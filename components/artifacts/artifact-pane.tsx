@@ -205,12 +205,6 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
                   <p className="text-sm text-muted-foreground mt-1">{artifact.description}</p>
                 )}
               </div>
-              {renderStatus === "loading" && (
-                <div className="px-6 py-2 border-b border-border bg-amber-50 text-amber-700 flex items-center gap-2 text-sm">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Rendering artifact...</span>
-                </div>
-              )}
               {isError && (
                 <div className="px-6 py-2 border-b border-border bg-red-50 text-red-600 flex items-center gap-2 text-sm">
                   <span>Unable to render artifact. Check the code for errors.</span>
@@ -229,7 +223,7 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
                   {renderStatus === "loading" && (
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-start pt-10">
                       <div className="relative inline-block">
-                        <div className="text-sm font-medium text-primary">
+                        <div className="text-lg font-semibold text-primary tracking-tight">
                           Rendering artifact…
                         </div>
                         <div className="absolute inset-0 overflow-hidden pointer-events-none">
