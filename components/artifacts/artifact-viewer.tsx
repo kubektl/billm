@@ -8,12 +8,14 @@ interface ArtifactViewerProps {
   code: string;
   className?: string;
   onStatusChange?: (status: "loading" | "ready" | "error", message?: string) => void;
+  onRenderEvent?: (msg: string) => void;
 }
 
 export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
   code,
   className,
   onStatusChange,
+  onRenderEvent,
 }) => {
   const hasRelativeImport = /import\s+.+from\s+['"]\./.test(code);
 
@@ -43,7 +45,11 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
 
   return (
     <div className={cn("h-full min-h-[200px] w-full", className)}>
-      <ArtifactIframeRunner code={code} onStatusChange={onStatusChange} />
+      <ArtifactIframeRunner
+        code={code}
+        onStatusChange={onStatusChange}
+        onStatusDebug={onRenderEvent}
+      />
     </div>
   );
 };

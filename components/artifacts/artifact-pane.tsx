@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Eye, Code2, List, Copy, Share2, Loader2 } from "lucide-react";
+import { X, Eye, Code2, List, Copy, Share2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ArtifactViewer } from "./artifact-viewer";
 import { ArtifactCodeView } from "./artifact-code-view";
@@ -41,6 +41,10 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
     }
   }, [artifact?.id]);
 
+  useEffect(() => {
+    console.log("[ArtifactPane] renderStatus changed:", renderStatus, "for artifact:", artifact?.id);
+  }, [renderStatus, artifact?.id]);
+
   if (!artifact) return null;
 
   const handleCopy = () => {
@@ -51,8 +55,6 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
 
   const showRendered = viewMode === "rendered";
   const showCode = viewMode === "code";
-  const isLoading =
-    renderStatus === "loading" || artifact.status === "streaming";
   const isError = renderStatus === "error";
 
   return (
@@ -205,6 +207,11 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
                   <p className="text-sm text-muted-foreground mt-1">{artifact.description}</p>
                 )}
               </div>
+              {renderStatus === "loading" && (
+                <div className="px-6 py-2 border-b border-border bg-amber-50 text-amber-700 text-sm font-semibold tracking-tight">
+                  Rendering artifact...
+                </div>
+              )}
               {isError && (
                 <div className="px-6 py-2 border-b border-border bg-red-50 text-red-600 flex items-center gap-2 text-sm">
                   <span>Unable to render artifact. Check the code for errors.</span>
@@ -217,26 +224,12 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
                   <div className="h-full overflow-y-auto p-6">
                     <ArtifactViewer
                       code={artifact.code}
-                      onStatusChange={(status) => setRenderStatus(status)}
+                      onStatusChange={(status, message) => {
+                        console.log("[ArtifactPane] viewer status update:", status, message);
+                        setRenderStatus(status);
+                      }}
                     />
                   </div>
-                  {renderStatus === "loading" && (
-                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-start pt-10">
-                      <div className="relative inline-block">
-                        <div className="text-lg font-semibold text-primary tracking-tight">
-                          Rendering artifact…
-                        </div>
-                        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                          <div
-                            className="h-full w-1/2 bg-gradient-to-r from-transparent via-foreground/60 to-transparent blur-xl"
-                            style={{
-                              animation: "thinking 3s infinite linear",
-                            }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
                 </div>
               )}
 
