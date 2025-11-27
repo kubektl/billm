@@ -114,7 +114,7 @@ Write clear, efficient SQL (CTEs when helpful), use ILIKE for fuzzy text filters
   // ensure stream runs to completion even if client aborts
   result.consumeStream();
 
-  return result.toUIMessageStreamResponse({
+  const response = result.toUIMessageStreamResponse({
     originalMessages: validatedMessages,
     // generate a stable server-side id when missing/blank (AI SDK v5)
     generateMessageId: () => crypto.randomUUID(),
@@ -145,4 +145,11 @@ Write clear, efficient SQL (CTEs when helpful), use ILIKE for fuzzy text filters
       }
     },
   });
+
+  // Add chatId to response headers if it was newly created (for client-side redirect)
+  if (!chatId) {
+    response.headers.set('X-Chat-Id', currentChatId);
+  }
+
+  return response;
 }

@@ -28,6 +28,7 @@ import { Settings } from "lucide-react";
 import { SettingsModal } from "@/components/settings-modal";
 import { ArtifactProvider, useArtifacts } from "@/lib/contexts/artifact-context";
 import { ArtifactPane } from "@/components/artifacts/artifact-pane";
+import { usePathname, useRouter } from "next/navigation";
 
 export const Assistant = ({ 
   chatId, 
@@ -38,16 +39,64 @@ export const Assistant = ({
 }) => {
   const [searchModalOpen, setSearchModalOpen] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
+  const redirectHandled = React.useRef(false);
   
   const runtime = useChatRuntime({
     id: chatId,
     messages: initialMessages,
   });
 
+  // Intercept fetch calls to /api/chat to capture chatId from response headers
+  // This is needed to redirect from /chat to /chat/[id] after first message
+  React.useEffect(() => {
+    if (chatId || pathname !== '/chat' || redirectHandled.current) {
+      return;
+    }
+
+    // Store original fetch
+    const originalFetch = window.fetch;
+    
+    // Override fetch to intercept /api/chat calls
+    window.fetch = async (...args) => {
+      const [url, options] = args;
+      const urlString = typeof url === 'string' ? url : url.toString();
+      
+      const response = await originalFetch(...args);
+      
+      // Check if this is a POST to /api/chat and we don't have a chatId
+      if (urlString.includes('/api/chat') && 
+          options?.method === 'POST' && 
+          !chatId && 
+          pathname === '/chat' && 
+          !redirectHandled.current) {
+        
+        // Read headers directly (headers are available before stream consumption)
+        const newChatId = response.headers.get('X-Chat-Id');
+        
+        if (newChatId) {
+          redirectHandled.current = true;
+          // Use setTimeout to ensure redirect happens after response is processed
+          setTimeout(() => {
+            router.push(`/chat/${newChatId}`);
+          }, 100);
+        }
+      }
+      
+      return response;
+    };
+    
+    // Cleanup: restore original fetch
+    return () => {
+      window.fetch = originalFetch;
+    };
+  }, [chatId, pathname, router]);
+
   const handleChatSelect = (chatId: string) => {
     if (chatId === 'new') {
-      // Handle new chat creation
-      window.location.href = '/';
+      // Handle new chat creation - redirect to /chat page
+      window.location.href = '/chat';
     } else {
       // Navigate to existing chat
       window.location.href = `/chat/${chatId}`;

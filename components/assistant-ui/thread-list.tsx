@@ -58,7 +58,7 @@ export const ThreadList: FC = () => {
   };
 
   const handleNewChat = () => {
-    router.push('/');
+    router.push('/chat');
   };
 
   const handleDeleteChat = async (id: string) => {
