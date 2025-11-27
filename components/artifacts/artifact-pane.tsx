@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Eye, Code2, List, Copy, Share2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -44,6 +44,14 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
   useEffect(() => {
     console.log("[ArtifactPane] renderStatus changed:", renderStatus, "for artifact:", artifact?.id);
   }, [renderStatus, artifact?.id]);
+
+  const handleViewerStatus = useCallback(
+    (status: "loading" | "ready" | "error", message?: string) => {
+      console.log("[ArtifactPane] viewer status update:", status, message);
+      setRenderStatus(status);
+    },
+    [],
+  );
 
   if (!artifact) return null;
 
@@ -224,10 +232,7 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
                   <div className="h-full overflow-y-auto p-6">
                     <ArtifactViewer
                       code={artifact.code}
-                      onStatusChange={(status, message) => {
-                        console.log("[ArtifactPane] viewer status update:", status, message);
-                        setRenderStatus(status);
-                      }}
+                      onStatusChange={handleViewerStatus}
                     />
                   </div>
                 </div>
