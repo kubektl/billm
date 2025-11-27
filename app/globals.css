@@ -236,4 +236,8 @@
       transform: translateX(100%);
     }
   }
+
+  .thinking-overlay {
+    animation: thinking 3s infinite linear;
+  }
 }

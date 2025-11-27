@@ -216,8 +216,15 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
                 )}
               </div>
               {renderStatus === "loading" && (
-                <div className="px-6 py-2 border-b border-border bg-amber-50 text-amber-700 text-sm font-semibold tracking-tight">
-                  Rendering artifact...
+                <div className="px-6 py-2 border-b border-border flex items-center justify-center">
+                  <div className="relative inline-block">
+                    <h1 className="text-lg font-semibold tracking-tight text-foreground">
+                      Rendering artifact...
+                    </h1>
+                    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                      <div className="thinking-overlay h-full w-1/2 bg-gradient-to-r from-transparent via-black/60 to-transparent blur-xl" />
+                    </div>
+                  </div>
                 </div>
               )}
               {isError && (
