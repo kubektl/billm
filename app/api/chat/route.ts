@@ -50,30 +50,53 @@ export async function POST(req: Request) {
 
   console.log('🔍 API: Received request with chatId:', chatId, 'and', messages.length, 'messages');
 
-  // If no chatId is provided, create a new chat
+  // Determine the chatId to use
   let currentChatId: string;
+  let isNewChat = false;
+  
   if (!chatId) {
+    // No chatId provided - create a new chat
     try {
       currentChatId = await createChat();
+      isNewChat = true;
       console.log('📝 API: Created new chat with ID:', currentChatId);
     } catch (error) {
       console.error('❌ API: Failed to create new chat:', error);
       return new Response('Failed to create chat', { status: 500 });
     }
   } else {
-    currentChatId = chatId;
-    console.log('📝 API: Using existing chat with ID:', currentChatId);
+    // ChatId provided - verify it exists in database
+    try {
+      await loadChat(chatId);
+      currentChatId = chatId;
+      console.log('📝 API: Using existing chat with ID:', currentChatId);
+    } catch (error) {
+      // ChatId provided but doesn't exist - create a new chat instead
+      console.log('⚠️ API: Provided chatId does not exist, creating new chat');
+      try {
+        currentChatId = await createChat();
+        isNewChat = true;
+        console.log('📝 API: Created new chat with ID:', currentChatId);
+      } catch (createError) {
+        console.error('❌ API: Failed to create new chat:', createError);
+        return new Response('Failed to create chat', { status: 500 });
+      }
+    }
   }
 
   // Load previous messages from database
   let previousMessages: UIMessage[] = [];
-  try {
-    previousMessages = await loadChat(currentChatId);
-    console.log('📚 API: Loaded', previousMessages.length, 'previous messages from database');
-  } catch (error) {
-    console.error('❌ API: Failed to load chat:', error);
-    // If chat doesn't exist, start with empty history
-    previousMessages = [];
+  if (!isNewChat) {
+    try {
+      previousMessages = await loadChat(currentChatId);
+      console.log('📚 API: Loaded', previousMessages.length, 'previous messages from database');
+    } catch (error) {
+      console.error('❌ API: Failed to load chat:', error);
+      // If chat doesn't exist, start with empty history
+      previousMessages = [];
+    }
+  } else {
+    console.log('📚 API: New chat, starting with empty message history');
   }
 
   // Append new message to previous messages
@@ -147,7 +170,8 @@ Write clear, efficient SQL (CTEs when helpful), use ILIKE for fuzzy text filters
   });
 
   // Add chatId to response headers if it was newly created (for client-side redirect)
-  if (!chatId) {
+  // This includes cases where chatId was provided but didn't exist
+  if (isNewChat) {
     response.headers.set('X-Chat-Id', currentChatId);
   }
 

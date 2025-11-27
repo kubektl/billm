@@ -57,6 +57,21 @@ export async function saveChat(chatId: string, messages: UIMessage[]): Promise<v
     return '';
   };
 
+  // Ensure chat exists, create if it doesn't
+  const chatExists = await prisma.chat.findUnique({
+    where: { id: chatId },
+  });
+
+  if (!chatExists) {
+    // Create the chat if it doesn't exist
+    await prisma.chat.create({
+      data: {
+        id: chatId,
+        title: 'New Chat',
+      },
+    });
+  }
+
   // Update chat title based on first user message
   const firstUserMessage = messages.find(m => m.role === 'user');
   if (firstUserMessage) {
