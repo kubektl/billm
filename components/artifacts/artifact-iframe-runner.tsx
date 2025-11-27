@@ -7,12 +7,14 @@ interface ArtifactIframeRunnerProps {
   code: string;
   className?: string;
   onStatusChange?: (status: "loading" | "ready" | "error", message?: string) => void;
+  isResizing?: boolean;
 }
 
 export const ArtifactIframeRunner: React.FC<ArtifactIframeRunnerProps> = ({
   code,
   className,
   onStatusChange,
+  isResizing = false,
 }) => {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [iframeReady, setIframeReady] = useState(false);
@@ -61,6 +63,7 @@ export const ArtifactIframeRunner: React.FC<ArtifactIframeRunnerProps> = ({
         sandbox="allow-scripts"
         src="/artifact-runner"
         className="h-full w-full border-0"
+        style={{ pointerEvents: isResizing ? "none" : "auto" }}
         onLoad={() => setIframeReady(true)}
       />
       {errorMessage && (

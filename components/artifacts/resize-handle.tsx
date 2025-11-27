@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 
 interface ResizeHandleProps {
   onResize: (width: number) => void;
+  onDragStart?: () => void;
+  onDragEnd?: () => void;
   minWidth?: number;
   maxWidth?: number;
   className?: string;
@@ -13,6 +15,8 @@ interface ResizeHandleProps {
 
 export const ResizeHandle: React.FC<ResizeHandleProps> = ({
   onResize,
+  onDragStart,
+  onDragEnd,
   minWidth = 300,
   maxWidth = 1200,
   className,
@@ -33,6 +37,7 @@ export const ResizeHandle: React.FC<ResizeHandleProps> = ({
 
     const handleMouseUp = () => {
       setIsDragging(false);
+      onDragEnd?.();
     };
 
     document.addEventListener("mousemove", handleMouseMove);
@@ -51,6 +56,7 @@ export const ResizeHandle: React.FC<ResizeHandleProps> = ({
   const handleMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();
     setIsDragging(true);
+    onDragStart?.();
     startXRef.current = e.clientX;
     
     // Get current width from the parent pane

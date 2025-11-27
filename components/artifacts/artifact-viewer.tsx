@@ -8,12 +8,14 @@ interface ArtifactViewerProps {
   code: string;
   className?: string;
   onStatusChange?: (status: "loading" | "ready" | "error", message?: string) => void;
+  isResizing?: boolean;
 }
 
 export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
   code,
   className,
   onStatusChange,
+  isResizing = false,
 }) => {
   const hasRelativeImport = /import\s+.+from\s+['"]\./.test(code);
 
@@ -46,6 +48,7 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
       <ArtifactIframeRunner
         code={code}
         onStatusChange={onStatusChange}
+        isResizing={isResizing}
       />
     </div>
   );

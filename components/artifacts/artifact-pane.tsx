@@ -32,6 +32,7 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
   const [renderStatus, setRenderStatus] = useState<"loading" | "ready" | "error">(
     "loading",
   );
+  const [isResizing, setIsResizing] = useState(false);
 
   useEffect(() => {
     // Only reset to loading when switching to a different artifact
@@ -95,6 +96,8 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
             {onResize && (
               <ResizeHandle
                 onResize={onResize}
+                onDragStart={() => setIsResizing(true)}
+                onDragEnd={() => setIsResizing(false)}
                 minWidth={300}
                 maxWidth={1200}
               />
@@ -240,6 +243,7 @@ export const ArtifactPane: React.FC<ArtifactPaneProps> = ({
                     <ArtifactViewer
                       code={artifact.code}
                       onStatusChange={handleViewerStatus}
+                      isResizing={isResizing}
                     />
                   </div>
                 </div>
