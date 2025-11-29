@@ -52,9 +52,12 @@ export const Assistant = ({
   // Intercept fetch calls to /api/chat to capture chatId from response headers
   // Redirect immediately when chatId is received, before AI response starts streaming
   React.useEffect(() => {
-    if (chatId || pathname !== '/chat' || redirectHandled.current) {
+    if (chatId || pathname !== '/chat') {
       return;
     }
+
+    // Reset redirect flag when on /chat page without chatId
+    redirectHandled.current = false;
 
     // Store original fetch
     const originalFetch = window.fetch;
@@ -64,35 +67,26 @@ export const Assistant = ({
       const [url, options] = args;
       const urlString = typeof url === 'string' ? url : url.toString();
       
-      console.log('🔍 Fetch intercepted:', urlString, options?.method);
-      
+      // Make the request
       const response = await originalFetch(...args);
       
-      // Check if this is a POST to /api/chat and we don't have a chatId
-      if (urlString.includes('/api/chat') && 
-          (options?.method === 'POST' || !options?.method) && 
-          !chatId && 
-          pathname === '/chat' && 
-          !redirectHandled.current) {
+      // Check if this is a request to /api/chat
+      if (urlString.includes('/api/chat')) {
+        // Check if this is a POST request (method might be undefined for some fetch calls)
+        const isPost = !options?.method || options?.method === 'POST';
         
-        console.log('✅ Intercepted /api/chat POST request');
-        
-        // Read headers immediately (headers are available before stream consumption)
-        const newChatId = response.headers.get('X-Chat-Id');
-        
-        console.log('📋 X-Chat-Id header:', newChatId);
-        
-        if (newChatId) {
-          console.log('🚀 Redirecting to /chat/' + newChatId);
-          redirectHandled.current = true;
-          // Redirect immediately - don't wait for AI response
-          // The stream will continue on the new page as the fetch response is already in progress
-          // Using startTransition for smooth navigation without blocking
-          startTransition(() => {
-            router.replace(`/chat/${newChatId}`);
-          });
-        } else {
-          console.warn('⚠️ No X-Chat-Id header found in response');
+        // Only intercept if we're on /chat page without chatId and haven't redirected yet
+        if (isPost && pathname === '/chat' && !chatId && !redirectHandled.current) {
+          // Read headers immediately (headers are available before stream consumption)
+          const newChatId = response.headers.get('X-Chat-Id');
+          
+          if (newChatId) {
+            redirectHandled.current = true;
+            // Redirect immediately - use window.location.replace for reliable redirect
+            // This ensures the navigation happens even if router.push fails
+            console.log('🔄 Redirecting to /chat/' + newChatId);
+            window.location.replace(`/chat/${newChatId}`);
+          }
         }
       }
       
