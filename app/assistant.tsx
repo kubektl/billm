@@ -64,19 +64,26 @@ export const Assistant = ({
       const [url, options] = args;
       const urlString = typeof url === 'string' ? url : url.toString();
       
+      console.log('🔍 Fetch intercepted:', urlString, options?.method);
+      
       const response = await originalFetch(...args);
       
       // Check if this is a POST to /api/chat and we don't have a chatId
       if (urlString.includes('/api/chat') && 
-          options?.method === 'POST' && 
+          (options?.method === 'POST' || !options?.method) && 
           !chatId && 
           pathname === '/chat' && 
           !redirectHandled.current) {
         
+        console.log('✅ Intercepted /api/chat POST request');
+        
         // Read headers immediately (headers are available before stream consumption)
         const newChatId = response.headers.get('X-Chat-Id');
         
+        console.log('📋 X-Chat-Id header:', newChatId);
+        
         if (newChatId) {
+          console.log('🚀 Redirecting to /chat/' + newChatId);
           redirectHandled.current = true;
           // Redirect immediately - don't wait for AI response
           // The stream will continue on the new page as the fetch response is already in progress
@@ -84,6 +91,8 @@ export const Assistant = ({
           startTransition(() => {
             router.replace(`/chat/${newChatId}`);
           });
+        } else {
+          console.warn('⚠️ No X-Chat-Id header found in response');
         }
       }
       
