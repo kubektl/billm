@@ -2,20 +2,19 @@
 
 import { Assistant } from '@/app/assistant';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import type { UIMessage } from 'ai';
 
 // Force dynamic rendering - this page should never be statically generated
 export const dynamic = 'force-dynamic';
 
 export default function ChatPage() {
-  const [newChatId, setNewChatId] = useState<string | null>(null);
   const router = useRouter();
   const redirectHandled = useRef(false);
 
   useEffect(() => {
     // Reset when component mounts
     redirectHandled.current = false;
-    setNewChatId(null);
 
     // Store original fetch
     const originalFetch = window.fetch;
@@ -37,10 +36,10 @@ export default function ChatPage() {
         
         if (chatId) {
           redirectHandled.current = true;
-          // Update URL first using history API (doesn't trigger navigation)
-          window.history.replaceState(null, '', `/chat/${chatId}`);
-          // Update state immediately - this will trigger re-render with new chatId
-          setNewChatId(chatId);
+          // Navigate to /chat/[id] route immediately using replace
+          // This will properly load the /chat/[id] page component
+          // which will load messages and show the chat UI
+          router.replace(`/chat/${chatId}`);
         }
       }
       
@@ -53,8 +52,6 @@ export default function ChatPage() {
     };
   }, [router]);
 
-  // Always render the same Assistant component instance
-  // When newChatId is set, it will be passed as prop and component will update internally
-  // This preserves the runtime state and messages
-  return <Assistant chatId={newChatId || undefined} />;
+  // Show chat interface without chatId - chatId will be created when user sends first message
+  return <Assistant />;
 }

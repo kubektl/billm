@@ -11,10 +11,14 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
   
   try {
     const messages = await loadChat(id);
-    return <Assistant chatId={id} initialMessages={messages} />;
+    // If messages are empty, don't pass initialMessages
+    // This allows the runtime to show messages that are currently streaming
+    // The runtime will have the messages from the ongoing stream
+    return <Assistant chatId={id} initialMessages={messages.length > 0 ? messages : undefined} />;
   } catch (error) {
-    console.error(error);
-    
-    notFound();
+    // If chat doesn't exist yet (still being created), show Assistant without initialMessages
+    // The runtime will handle the streaming messages
+    console.log('Chat not found yet, showing Assistant for streaming messages');
+    return <Assistant chatId={id} />;
   }
 }
