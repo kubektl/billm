@@ -71,6 +71,7 @@ export const Assistant = ({
     <ArtifactProvider>
       <AssistantInner 
         runtime={runtime}
+        chatId={propChatId}
         searchModalOpen={searchModalOpen}
         setSearchModalOpen={setSearchModalOpen}
         settingsOpen={settingsOpen}
@@ -83,12 +84,13 @@ export const Assistant = ({
 
 const AssistantInner: React.FC<{
   runtime: ReturnType<typeof useChatRuntime>;
+  chatId?: string;
   searchModalOpen: boolean;
   setSearchModalOpen: (open: boolean) => void;
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
   handleChatSelect: (chatId: string) => void;
-}> = ({ runtime, searchModalOpen, setSearchModalOpen, settingsOpen, setSettingsOpen, handleChatSelect }) => {
+}> = ({ runtime, chatId, searchModalOpen, setSearchModalOpen, settingsOpen, setSettingsOpen, handleChatSelect }) => {
   const { currentArtifact, isPaneOpen, closePane, paneWidth, setPaneWidth } = useArtifacts();
 
   return (
@@ -136,7 +138,7 @@ const AssistantInner: React.FC<{
               </div>
             </header>
             <div className="flex-1 overflow-hidden">
-              <Thread />
+              <Thread chatId={chatId} />
             </div>
           </SidebarInset>
           

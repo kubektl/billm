@@ -29,7 +29,7 @@ import { MarkdownText } from "./markdown-text";
 import { ToolFallback } from "./tool-fallback";
 import { ArtifactDetector } from "./artifact-detector";
 
-export const Thread: FC = () => {
+export const Thread: FC<{ chatId?: string }> = ({ chatId }) => {
   return (
     <ThreadPrimitive.Root
       // aui-thread-root
@@ -41,7 +41,7 @@ export const Thread: FC = () => {
     >
       {/* aui-thread-viewport */}
       <ThreadPrimitive.Viewport className="relative flex min-w-0 flex-1 flex-col gap-6 overflow-y-scroll">
-        <ThreadWelcome />
+        {!chatId && <ThreadWelcome />}
 
         <ThreadPrimitive.Messages
           components={{
@@ -57,7 +57,7 @@ export const Thread: FC = () => {
         </ThreadPrimitive.If>
       </ThreadPrimitive.Viewport>
 
-      <Composer />
+      <Composer chatId={chatId} />
     </ThreadPrimitive.Root>
   );
 };
@@ -172,14 +172,16 @@ const ThreadWelcomeSuggestions: FC = () => {
   );
 };
 
-const Composer: FC = () => {
+const Composer: FC<{ chatId?: string }> = ({ chatId }) => {
   return (
     // aui-composer-wrapper
     <div className="bg-background relative mx-auto flex w-full max-w-[var(--thread-max-width)] flex-col gap-4 px-[var(--thread-padding-x)] pb-4 md:pb-6">
       <ThreadScrollToBottom />
-      <ThreadPrimitive.Empty>
-        <ThreadWelcomeSuggestions />
-      </ThreadPrimitive.Empty>
+      {!chatId && (
+        <ThreadPrimitive.Empty>
+          <ThreadWelcomeSuggestions />
+        </ThreadPrimitive.Empty>
+      )}
       {/* aui-composer-root */}
       <ComposerPrimitive.Root className="focus-within::ring-offset-2 relative flex w-full flex-col rounded-2xl focus-within:ring-2 focus-within:ring-black dark:focus-within:ring-white">
         {/* aui-composer-input */}
