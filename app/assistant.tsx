@@ -29,6 +29,7 @@ import { SettingsModal } from "@/components/settings-modal";
 import { ArtifactProvider, useArtifacts } from "@/lib/contexts/artifact-context";
 import { ArtifactPane } from "@/components/artifacts/artifact-pane";
 import { usePathname, useRouter } from "next/navigation";
+import { startTransition } from "react";
 
 export const Assistant = ({ 
   chatId, 
@@ -49,7 +50,7 @@ export const Assistant = ({
   });
 
   // Intercept fetch calls to /api/chat to capture chatId from response headers
-  // This is needed to redirect from /chat to /chat/[id] after first message
+  // Redirect immediately when chatId is received, before AI response starts streaming
   React.useEffect(() => {
     if (chatId || pathname !== '/chat' || redirectHandled.current) {
       return;
@@ -72,15 +73,17 @@ export const Assistant = ({
           pathname === '/chat' && 
           !redirectHandled.current) {
         
-        // Read headers directly (headers are available before stream consumption)
+        // Read headers immediately (headers are available before stream consumption)
         const newChatId = response.headers.get('X-Chat-Id');
         
         if (newChatId) {
           redirectHandled.current = true;
-          // Use setTimeout to ensure redirect happens after response is processed
-          setTimeout(() => {
-            router.push(`/chat/${newChatId}`);
-          }, 100);
+          // Redirect immediately - don't wait for AI response
+          // The stream will continue on the new page as the fetch response is already in progress
+          // Using startTransition for smooth navigation without blocking
+          startTransition(() => {
+            router.replace(`/chat/${newChatId}`);
+          });
         }
       }
       
