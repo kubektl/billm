@@ -28,11 +28,9 @@ import { Settings } from "lucide-react";
 import { SettingsModal } from "@/components/settings-modal";
 import { ArtifactProvider, useArtifacts } from "@/lib/contexts/artifact-context";
 import { ArtifactPane } from "@/components/artifacts/artifact-pane";
-import { usePathname, useRouter } from "next/navigation";
-import { startTransition } from "react";
 
 export const Assistant = ({ 
-  chatId, 
+  chatId: propChatId, 
   initialMessages = [] 
 }: { 
   chatId?: string; 
@@ -40,64 +38,24 @@ export const Assistant = ({
 }) => {
   const [searchModalOpen, setSearchModalOpen] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
-  const pathname = usePathname();
-  const router = useRouter();
-  const redirectHandled = React.useRef(false);
+  const [currentChatId, setCurrentChatId] = React.useState<string | undefined>(propChatId);
+  const runtimeRef = React.useRef<ReturnType<typeof useChatRuntime> | null>(null);
+  
+  // Update currentChatId when propChatId changes (but only if it's a new chatId)
+  React.useEffect(() => {
+    if (propChatId && propChatId !== currentChatId) {
+      setCurrentChatId(propChatId);
+    }
+  }, [propChatId, currentChatId]);
   
   const runtime = useChatRuntime({
-    id: chatId,
+    id: currentChatId,
     messages: initialMessages,
   });
+  
+  // Store runtime reference to preserve state
+  runtimeRef.current = runtime;
 
-  // Intercept fetch calls to /api/chat to capture chatId from response headers
-  // Redirect immediately when chatId is received, before AI response starts streaming
-  React.useEffect(() => {
-    if (chatId || pathname !== '/chat') {
-      return;
-    }
-
-    // Reset redirect flag when on /chat page without chatId
-    redirectHandled.current = false;
-
-    // Store original fetch
-    const originalFetch = window.fetch;
-    
-    // Override fetch to intercept /api/chat calls
-    window.fetch = async (...args) => {
-      const [url, options] = args;
-      const urlString = typeof url === 'string' ? url : url.toString();
-      
-      // Make the request
-      const response = await originalFetch(...args);
-      
-      // Check if this is a request to /api/chat
-      if (urlString.includes('/api/chat')) {
-        // Check if this is a POST request (method might be undefined for some fetch calls)
-        const isPost = !options?.method || options?.method === 'POST';
-        
-        // Only intercept if we're on /chat page without chatId and haven't redirected yet
-        if (isPost && pathname === '/chat' && !chatId && !redirectHandled.current) {
-          // Read headers immediately (headers are available before stream consumption)
-          const newChatId = response.headers.get('X-Chat-Id');
-          
-          if (newChatId) {
-            redirectHandled.current = true;
-            // Redirect immediately - use window.location.replace for reliable redirect
-            // This ensures the navigation happens even if router.push fails
-            console.log('🔄 Redirecting to /chat/' + newChatId);
-            window.location.replace(`/chat/${newChatId}`);
-          }
-        }
-      }
-      
-      return response;
-    };
-    
-    // Cleanup: restore original fetch
-    return () => {
-      window.fetch = originalFetch;
-    };
-  }, [chatId, pathname, router]);
 
   const handleChatSelect = (chatId: string) => {
     if (chatId === 'new') {
