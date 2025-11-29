@@ -138,6 +138,7 @@ const AssistantInner: React.FC<{
               </div>
             </header>
             <div className="flex-1 overflow-hidden">
+              {/* Pass chatId to Thread - if chatId exists, welcome screen will be hidden */}
               <Thread chatId={chatId} />
             </div>
           </SidebarInset>

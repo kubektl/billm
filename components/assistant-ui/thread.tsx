@@ -41,6 +41,7 @@ export const Thread: FC<{ chatId?: string }> = ({ chatId }) => {
     >
       {/* aui-thread-viewport */}
       <ThreadPrimitive.Viewport className="relative flex min-w-0 flex-1 flex-col gap-6 overflow-y-scroll">
+        {/* Only show welcome when no chatId - for /chat/[id] pages, chatId exists so welcome is hidden */}
         {!chatId && <ThreadWelcome />}
 
         <ThreadPrimitive.Messages

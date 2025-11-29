@@ -1,9 +1,8 @@
 "use client";
 
-import { Assistant } from '@/app/assistant';
+import { ChatStarter } from '@/app/chat-starter';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import type { UIMessage } from 'ai';
 
 // Force dynamic rendering - this page should never be statically generated
 export const dynamic = 'force-dynamic';
@@ -52,6 +51,6 @@ export default function ChatPage() {
     };
   }, [router]);
 
-  // Show chat interface without chatId - chatId will be created when user sends first message
-  return <Assistant />;
+  // Show chat starter with welcome screen - chatId will be created when user sends first message
+  return <ChatStarter />;
 }
