@@ -4,6 +4,7 @@ import * as React from "react";
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import { useChatRuntime } from "@assistant-ui/react-ai-sdk";
 import { Thread } from "@/components/assistant-ui/thread";
+import { useRouter } from "next/navigation";
 import {
   SidebarInset,
   SidebarProvider,
@@ -32,6 +33,7 @@ import { ArtifactPane } from "@/components/artifacts/artifact-pane";
 export const ChatStarter = () => {
   const [searchModalOpen, setSearchModalOpen] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
+  const router = useRouter();
   
   // No chatId - this is for starting a new chat
   const runtime = useChatRuntime({
@@ -44,8 +46,8 @@ export const ChatStarter = () => {
       // Already on new chat page
       return;
     } else {
-      // Navigate to existing chat
-      window.location.href = `/chat/${chatId}`;
+      // Navigate to existing chat using Next.js router
+      router.push(`/chat/${chatId}`);
     }
   };
 

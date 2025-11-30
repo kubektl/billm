@@ -28,6 +28,7 @@ import { Settings } from "lucide-react";
 import { SettingsModal } from "@/components/settings-modal";
 import { ArtifactProvider, useArtifacts } from "@/lib/contexts/artifact-context";
 import { ArtifactPane } from "@/components/artifacts/artifact-pane";
+import { useRouter } from "next/navigation";
 
 export const Assistant = ({ 
   chatId: propChatId, 
@@ -40,6 +41,7 @@ export const Assistant = ({
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [currentChatId, setCurrentChatId] = React.useState<string | undefined>(propChatId);
   const runtimeRef = React.useRef<ReturnType<typeof useChatRuntime> | null>(null);
+  const router = useRouter();
   
   // Update currentChatId when propChatId changes (but only if it's a new chatId)
   React.useEffect(() => {
@@ -60,10 +62,10 @@ export const Assistant = ({
   const handleChatSelect = (chatId: string) => {
     if (chatId === 'new') {
       // Handle new chat creation - redirect to /chat page
-      window.location.href = '/chat';
+      router.push('/chat');
     } else {
-      // Navigate to existing chat
-      window.location.href = `/chat/${chatId}`;
+      // Navigate to existing chat using Next.js router
+      router.push(`/chat/${chatId}`);
     }
   };
 
