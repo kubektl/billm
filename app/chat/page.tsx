@@ -3,6 +3,8 @@
 import { ChatStarter } from '@/app/chat-starter';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
+import { useChatRuntime } from '@assistant-ui/react-ai-sdk';
+import type { UIMessage } from 'ai';
 
 // Force dynamic rendering - this page should never be statically generated
 export const dynamic = 'force-dynamic';
@@ -10,6 +12,7 @@ export const dynamic = 'force-dynamic';
 export default function ChatPage() {
   const router = useRouter();
   const redirectHandled = useRef(false);
+  const messagesRef = useRef<UIMessage[]>([]);
 
   useEffect(() => {
     // Reset when component mounts
@@ -35,6 +38,20 @@ export default function ChatPage() {
         
         if (chatId) {
           redirectHandled.current = true;
+          
+          // Store current messages in sessionStorage before navigation
+          // This preserves messages that are currently streaming
+          const currentMessages = messagesRef.current;
+          if (currentMessages && currentMessages.length > 0) {
+            try {
+              sessionStorage.setItem(`chat-messages-${chatId}`, JSON.stringify(currentMessages));
+              // Set a flag to indicate these are temporary messages
+              sessionStorage.setItem(`chat-messages-temp-${chatId}`, 'true');
+            } catch (error) {
+              console.error('Failed to preserve messages during navigation:', error);
+            }
+          }
+          
           // Navigate to /chat/[id] route immediately using replace
           // This will properly load the /chat/[id] page component
           // which will load messages and show the chat UI
@@ -51,6 +68,11 @@ export default function ChatPage() {
     };
   }, [router]);
 
+  // Callback to receive messages from ChatStarter
+  const handleMessagesChange = (messages: UIMessage[]) => {
+    messagesRef.current = messages;
+  };
+
   // Show chat starter with welcome screen - chatId will be created when user sends first message
-  return <ChatStarter />;
+  return <ChatStarter onMessagesChange={handleMessagesChange} />;
 }

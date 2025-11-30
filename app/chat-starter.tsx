@@ -28,9 +28,58 @@ import { Settings } from "lucide-react";
 import { SettingsModal } from "@/components/settings-modal";
 import { ArtifactProvider, useArtifacts } from "@/lib/contexts/artifact-context";
 import { ArtifactPane } from "@/components/artifacts/artifact-pane";
+import type { UIMessage } from "ai";
+
+// Component to track messages and store them for navigation
+const MessageTracker: React.FC<{ 
+  runtime: ReturnType<typeof useChatRuntime>;
+  onMessagesChange: (messages: UIMessage[]) => void;
+}> = ({ runtime, onMessagesChange }) => {
+  React.useEffect(() => {
+    // The runtime from useChatRuntime wraps the AI SDK's useChat hook
+    // Try to access messages directly from runtime
+    // @ts-ignore - accessing internal runtime state
+    const messages = runtime?.messages || runtime?.thread?.messages;
+    
+    if (messages && Array.isArray(messages) && messages.length > 0) {
+      onMessagesChange(messages);
+    }
+    
+    // Subscribe to changes - check if runtime has a way to subscribe
+    // @ts-ignore
+    if (runtime?.subscribe) {
+      // @ts-ignore
+      const unsubscribe = runtime.subscribe(() => {
+        // @ts-ignore
+        const currentMessages = runtime?.messages || runtime?.thread?.messages;
+        if (currentMessages && Array.isArray(currentMessages)) {
+          onMessagesChange(currentMessages);
+        }
+      });
+      
+      return unsubscribe;
+    }
+    
+    // If no subscribe method, poll for changes
+    const interval = setInterval(() => {
+      // @ts-ignore
+      const currentMessages = runtime?.messages || runtime?.thread?.messages;
+      if (currentMessages && Array.isArray(currentMessages) && currentMessages.length > 0) {
+        onMessagesChange(currentMessages);
+      }
+    }, 100); // Check every 100ms
+    
+    return () => clearInterval(interval);
+  }, [runtime, onMessagesChange]);
+  
+  return null;
+};
 
 // Dedicated component for /chat page - always shows welcome screen
-export const ChatStarter = () => {
+export const ChatStarter = ({ onRuntimeReady, onMessagesChange }: { 
+  onRuntimeReady?: (runtime: ReturnType<typeof useChatRuntime>) => void;
+  onMessagesChange?: (messages: UIMessage[]) => void;
+}) => {
   const [searchModalOpen, setSearchModalOpen] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const router = useRouter();
@@ -40,6 +89,13 @@ export const ChatStarter = () => {
     id: undefined,
     messages: [],
   });
+
+  // Expose runtime to parent component
+  React.useEffect(() => {
+    if (onRuntimeReady) {
+      onRuntimeReady(runtime);
+    }
+  }, [runtime, onRuntimeReady]);
 
   const handleChatSelect = (chatId: string) => {
     if (chatId === 'new') {
@@ -53,14 +109,17 @@ export const ChatStarter = () => {
 
   return (
     <ArtifactProvider>
-      <ChatStarterInner 
-        runtime={runtime}
-        searchModalOpen={searchModalOpen}
-        setSearchModalOpen={setSearchModalOpen}
-        settingsOpen={settingsOpen}
-        setSettingsOpen={setSettingsOpen}
-        handleChatSelect={handleChatSelect}
-      />
+      <AssistantRuntimeProvider runtime={runtime}>
+        {onMessagesChange && <MessageTracker runtime={runtime} onMessagesChange={onMessagesChange} />}
+        <ChatStarterInner 
+          runtime={runtime}
+          searchModalOpen={searchModalOpen}
+          setSearchModalOpen={setSearchModalOpen}
+          settingsOpen={settingsOpen}
+          setSettingsOpen={setSettingsOpen}
+          handleChatSelect={handleChatSelect}
+        />
+      </AssistantRuntimeProvider>
     </ArtifactProvider>
   );
 };
@@ -76,7 +135,7 @@ const ChatStarterInner: React.FC<{
   const { currentArtifact, isPaneOpen, closePane, paneWidth, setPaneWidth } = useArtifacts();
 
   return (
-    <AssistantRuntimeProvider runtime={runtime}>
+    <>
       <SidebarProvider>
         <div className="flex h-dvh w-full pr-0.5 relative">
           <AppSidebar />
@@ -141,7 +200,7 @@ const ChatStarterInner: React.FC<{
         onChatSelect={handleChatSelect}
       />
       <SettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} />
-    </AssistantRuntimeProvider>
+    </>
   );
 };
 
