@@ -3,7 +3,6 @@
 import * as React from "react";
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import { useChatRuntime } from "@assistant-ui/react-ai-sdk";
-import { Thread } from "@/components/assistant-ui/thread";
 import { UIMessage } from "ai";
 import {
   SidebarInset,
@@ -29,19 +28,22 @@ import { SettingsModal } from "@/components/settings-modal";
 import { ArtifactProvider, useArtifacts } from "@/lib/contexts/artifact-context";
 import { ArtifactPane } from "@/components/artifacts/artifact-pane";
 import { useRouter } from "next/navigation";
+import { ConversationThread } from "@/components/assistant-ui/big-thread-migration/conversation-thread";
 
 export const Assistant = ({ 
   chatId: propChatId, 
-  initialMessages = [] 
+  initialMessages = [],
+  starterPrompt,
 }: { 
   chatId?: string; 
-  initialMessages?: UIMessage[] 
+  initialMessages?: UIMessage[];
+  starterPrompt?: string | null;
 }) => {
   const [searchModalOpen, setSearchModalOpen] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [currentChatId, setCurrentChatId] = React.useState<string | undefined>(propChatId);
-  const runtimeRef = React.useRef<ReturnType<typeof useChatRuntime> | null>(null);
   const router = useRouter();
+  const [pendingStarter, setPendingStarter] = React.useState<string | null>(starterPrompt ?? null);
   
   // Update currentChatId when propChatId changes (but only if it's a new chatId)
   React.useEffect(() => {
@@ -49,15 +51,35 @@ export const Assistant = ({
       setCurrentChatId(propChatId);
     }
   }, [propChatId, currentChatId]);
+
+  React.useEffect(() => {
+    setPendingStarter(starterPrompt ?? null);
+  }, [starterPrompt]);
   
   const runtime = useChatRuntime({
     id: currentChatId,
     messages: initialMessages,
   });
-  
-  // Store runtime reference to preserve state
-  runtimeRef.current = runtime;
 
+  React.useEffect(() => {
+    if (!pendingStarter) return;
+    const state = runtime.thread.getState();
+
+    if (state.messages.length > 0) {
+      setPendingStarter(null);
+      if (propChatId) {
+        router.replace(`/chat/${propChatId}`);
+      }
+      return;
+    }
+
+    runtime.thread.composer.setText(pendingStarter);
+    runtime.thread.composer.send();
+    setPendingStarter(null);
+    if (propChatId) {
+      router.replace(`/chat/${propChatId}`);
+    }
+  }, [pendingStarter, runtime, propChatId, router]);
 
   const handleChatSelect = (chatId: string) => {
     if (chatId === 'new') {
@@ -140,8 +162,7 @@ const AssistantInner: React.FC<{
               </div>
             </header>
             <div className="flex-1 overflow-hidden">
-              {/* Pass chatId to Thread - if chatId exists, welcome screen will be hidden */}
-              <Thread chatId={chatId} />
+              <ConversationThread />
             </div>
           </SidebarInset>
           

@@ -1,78 +1,130 @@
 "use client";
 
-import { ChatStarter } from '@/app/chat-starter';
-import { useRouter } from 'next/navigation';
-import { useEffect, useRef } from 'react';
-import { useChatRuntime } from '@assistant-ui/react-ai-sdk';
-import type { UIMessage } from 'ai';
+import { useCallback, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Search, Settings } from "lucide-react";
 
-// Force dynamic rendering - this page should never be statically generated
-export const dynamic = 'force-dynamic';
+import { StarterThread } from "@/components/assistant-ui/big-thread-migration/starter-thread";
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
+import { AppSidebar } from "@/components/app-sidebar";
+import { Separator } from "@/components/ui/separator";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
+import { SearchModal } from "@/components/search-modal";
+import { SettingsModal } from "@/components/settings-modal";
+
+export const dynamic = "force-dynamic";
 
 export default function ChatPage() {
   const router = useRouter();
-  const redirectHandled = useRef(false);
-  const messagesRef = useRef<UIMessage[]>([]);
+  const [searchModalOpen, setSearchModalOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  useEffect(() => {
-    // Reset when component mounts
-    redirectHandled.current = false;
+  const handleSubmit = useCallback(
+    async (prompt: string) => {
+      if (isSubmitting) return;
+      setIsSubmitting(true);
+      setSubmitError(null);
 
-    // Store original fetch
-    const originalFetch = window.fetch;
-    
-    // Override fetch to intercept /api/chat calls
-    window.fetch = async (...args) => {
-      const [url, options] = args;
-      const urlString = typeof url === 'string' ? url : url.toString();
-      
-      const response = await originalFetch(...args);
-      
-      // Check if this is a POST to /api/chat
-      if (urlString.includes('/api/chat') && 
-          (!options?.method || options?.method === 'POST') &&
-          !redirectHandled.current) {
-        
-        // Read headers immediately
-        const chatId = response.headers.get('X-Chat-Id');
-        
-        if (chatId) {
-          redirectHandled.current = true;
-          
-          // Store current messages in sessionStorage before navigation
-          // This preserves messages that are currently streaming
-          const currentMessages = messagesRef.current;
-          if (currentMessages && currentMessages.length > 0) {
-            try {
-              sessionStorage.setItem(`chat-messages-${chatId}`, JSON.stringify(currentMessages));
-              // Set a flag to indicate these are temporary messages
-              sessionStorage.setItem(`chat-messages-temp-${chatId}`, 'true');
-            } catch (error) {
-              console.error('Failed to preserve messages during navigation:', error);
-            }
-          }
-          
-          // Navigate to /chat/[id] route immediately using replace
-          // This will properly load the /chat/[id] page component
-          // which will load messages and show the chat UI
-          router.replace(`/chat/${chatId}`);
+      try {
+        const response = await fetch("/api/chat/create", { method: "POST" });
+        if (!response.ok) {
+          throw new Error("Failed to create chat");
         }
+        const data = (await response.json()) as { chatId?: string };
+        if (!data?.chatId) {
+          throw new Error("Missing chat id");
+        }
+
+        const params = new URLSearchParams({ starter: prompt });
+        router.push(`/chat/${data.chatId}?${params.toString()}`);
+      } catch (error) {
+        console.error("Failed to start chat", error);
+        setSubmitError("Unable to start a new chat. Please try again.");
+      } finally {
+        setIsSubmitting(false);
       }
-      
-      return response;
-    };
-    
-    // Cleanup
-    return () => {
-      window.fetch = originalFetch;
-    };
-  }, [router]);
+    },
+    [isSubmitting, router],
+  );
 
-  // Callback to receive messages from ChatStarter
-  const handleMessagesChange = (messages: UIMessage[]) => {
-    messagesRef.current = messages;
-  };
+  const threadError = useMemo(() => submitError, [submitError]);
 
-  // Show chat starter with welcome screen - chatId will be created when user sends first message
-  return <ChatStarter onMessagesChange={handleMessagesChange} />;
+  return (
+    <>
+      <SidebarProvider>
+        <div className="relative flex h-dvh w-full pr-0.5">
+          <AppSidebar />
+          <SidebarInset>
+            <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+              <SidebarTrigger />
+              <Separator orientation="vertical" className="mr-2 h-4" />
+              <Breadcrumb>
+                <BreadcrumbList>
+                  <BreadcrumbItem className="hidden md:block">
+                    <BreadcrumbLink href="#"></BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator className="hidden md:block" />
+                  <BreadcrumbItem>
+                    <BreadcrumbPage>New chat</BreadcrumbPage>
+                  </BreadcrumbItem>
+                </BreadcrumbList>
+              </Breadcrumb>
+              <div className="ml-auto flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setSearchModalOpen(true)}
+                  className="h-8 w-8"
+                >
+                  <Search className="h-4 w-4" />
+                  <span className="sr-only">Search chats</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setSettingsOpen(true)}
+                  className="h-8 w-8"
+                >
+                  <Settings className="h-4 w-4" />
+                  <span className="sr-only">Settings</span>
+                </Button>
+                <ThemeToggle />
+              </div>
+            </header>
+            <div className="flex-1 overflow-hidden">
+              <StarterThread
+                onSubmit={handleSubmit}
+                isSubmitting={isSubmitting}
+                error={threadError}
+              />
+            </div>
+          </SidebarInset>
+        </div>
+      </SidebarProvider>
+      <SearchModal
+        open={searchModalOpen}
+        onOpenChange={setSearchModalOpen}
+        onChatSelect={(chatId) => {
+          if (chatId === "new") return;
+          router.push(`/chat/${chatId}`);
+        }}
+      />
+      <SettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} />
+    </>
+  );
 }
