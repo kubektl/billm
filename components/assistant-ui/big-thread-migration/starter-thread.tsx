@@ -1,11 +1,11 @@
- "use client";
+"use client";
 
- import { useCallback, useMemo, useState } from "react";
- import { motion } from "framer-motion";
- import { ArrowUpIcon, PlusIcon } from "lucide-react";
+import { useCallback, useMemo, useState, KeyboardEvent } from "react";
+import { motion } from "framer-motion";
+import { ArrowUpIcon, PlusIcon } from "lucide-react";
 
- import { Button } from "@/components/ui/button";
- import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
  const SUGGESTIONS = [
    {
@@ -67,6 +67,17 @@
      return null;
    }, [localError, error]);
 
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLTextAreaElement>) => {
+      // Press Enter to send (Shift+Enter still adds a new line)
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        void handleSubmit();
+      }
+    },
+    [handleSubmit],
+  );
+
    return (
      <div className="flex h-full flex-col">
        <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
@@ -113,53 +124,55 @@
              ))}
            </div>
 
-           <form
-             className="flex flex-col gap-2"
-             onSubmit={(event) => {
-               event.preventDefault();
-               handleSubmit();
-             }}
-           >
-             <div className="relative flex flex-col rounded-2xl border bg-muted">
-               <textarea
-                 value={prompt}
-                 onChange={(event) => setPrompt(event.target.value)}
-                 placeholder="Send a message..."
-                 rows={3}
-                 className={cn(
-                   "max-h-[calc(50dvh)] min-h-24 w-full resize-none rounded-2xl border-none bg-transparent px-4 pt-3 pb-12 text-base outline-none",
-                   disabled && "text-muted-foreground",
-                 )}
-                 disabled={disabled}
-               />
+            <form
+              className="flex flex-col gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                handleSubmit();
+              }}
+            >
+              {/* Match composer sizing and shape from components/assistant-ui/thread.tsx */}
+              <div className="focus-within::ring-offset-2 relative flex w-full flex-col rounded-2xl focus-within:ring-2 focus-within:ring-black dark:focus-within:ring-white">
+                <textarea
+                  value={prompt}
+                  onChange={(event) => setPrompt(event.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Send a message..."
+                  rows={1}
+                  className={cn(
+                    "bg-muted border-border dark:border-muted-foreground/15 focus:outline-primary placeholder:text-muted-foreground max-h-[calc(50dvh)] min-h-16 w-full resize-none rounded-t-2xl border-x border-t px-4 pt-2 pb-3 text-base outline-none",
+                    disabled && "text-muted-foreground",
+                  )}
+                  disabled={disabled}
+                />
 
-               <div className="flex items-center justify-between px-2 pb-2">
-                 <Button
-                   type="button"
-                   variant="ghost"
-                   className="hover:bg-foreground/15 dark:hover:bg-background/50 rounded-full p-3.5"
-                   disabled
-                   aria-label="Attachment button (coming soon)"
-                 >
-                   <PlusIcon className="size-4" />
-                 </Button>
+                <div className="bg-muted border-border dark:border-muted-foreground/15 relative flex items-center justify-between rounded-b-2xl border-x border-b p-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="hover:bg-foreground/15 dark:hover:bg-background/50 scale-115 p-3.5"
+                    disabled
+                    aria-label="Attachment button (coming soon)"
+                  >
+                    <PlusIcon className="size-4" />
+                  </Button>
 
-                 <Button
-                   type="submit"
-                   size="icon"
-                   className="dark:border-muted-foreground/90 border-muted-foreground/60 hover:bg-primary/75 size-9 rounded-full border"
-                   aria-label="Send message"
-                   disabled={disabled}
-                 >
-                   <ArrowUpIcon className="size-5" />
-                 </Button>
-               </div>
-             </div>
+                  <Button
+                    type="submit"
+                    size="icon"
+                    className="dark:border-muted-foreground/90 border-muted-foreground/60 hover:bg-primary/75 size-8 rounded-full border"
+                    aria-label="Send message"
+                    disabled={disabled}
+                  >
+                    <ArrowUpIcon className="size-5" />
+                  </Button>
+                </div>
+              </div>
 
-             {helperText && (
-               <p className="text-sm text-destructive font-medium">{helperText}</p>
-             )}
-           </form>
+              {helperText && (
+                <p className="text-sm text-destructive font-medium">{helperText}</p>
+              )}
+            </form>
          </div>
        </div>
      </div>
