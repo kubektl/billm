@@ -195,6 +195,29 @@
   body {
     @apply bg-background text-foreground;
     letter-spacing: var(--tracking-normal);
+    /* Vazirmatn first for Persian/Arabic, Geist Sans for English/Latin */
+    font-family: var(--font-vazirmatn), var(--font-geist-sans), system-ui, sans-serif;
+  }
+
+  /* All text elements inherit Vazirmatn by default */
+  h1, h2, h3, h4, h5, h6, p, span, div, li, a, button, input, textarea, select, label {
+    font-family: var(--font-vazirmatn), var(--font-geist-sans), system-ui, sans-serif;
+  }
+
+  /* English text and LTR content use Geist Sans */
+  [lang="en"],
+  [dir="ltr"]:not(code):not(pre),
+  input[dir="ltr"],
+  textarea[dir="ltr"] {
+    font-family: var(--font-geist-sans), system-ui, sans-serif;
+  }
+
+  /* Code always uses Geist Mono */
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--font-geist-mono), ui-monospace, monospace !important;
   }
 
   /* Scrollbar styling */
@@ -229,15 +252,90 @@
   }
 
   @keyframes thinking {
-    from {
+    0% {
       transform: translateX(-100%);
     }
-    to {
+    100% {
       transform: translateX(100%);
     }
   }
 
   .thinking-overlay {
-    animation: thinking 3s infinite linear;
+    animation: thinking 4s infinite linear;
+  }
+
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-20px);
+    }
+  }
+
+  .float {
+    animation: float 6s infinite ease-in-out;
+  }
+
+  /* Font configuration for bilingual chat */
+  /* Chat messages - automatic font switching for Persian/Arabic text */
+  [data-role="assistant"] .text-foreground,
+  [data-role="user"] .text-foreground,
+  [data-role="assistant"] .bg-muted,
+  [data-role="user"] .bg-muted,
+  [data-role="assistant"] p,
+  [data-role="user"] p,
+  [data-role="assistant"] div:not([dir="ltr"]):not(pre):not(code),
+  [data-role="user"] div:not([dir="ltr"]):not(pre):not(code) {
+    font-family: var(--font-vazirmatn), var(--font-geist-sans), system-ui, sans-serif;
+    unicode-bidi: plaintext;
+    text-align: start;
+    line-height: 1.75;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  /* Force English segments, links, and LTR content to use Geist Sans */
+  [data-role="assistant"] span:lang(en),
+  [data-role="user"] span:lang(en),
+  [data-role="assistant"] [dir="ltr"],
+  [data-role="user"] [dir="ltr"],
+  [data-role="assistant"] a,
+  [data-role="user"] a,
+  [data-role="assistant"] input,
+  [data-role="user"] input {
+    font-family: var(--font-geist-sans), system-ui, sans-serif !important;
+  }
+
+  /* Code blocks and inline code use Geist Mono */
+  code,
+  pre,
+  kbd,
+  samp,
+  .aui-md pre,
+  .aui-md code,
+  [data-role="assistant"] pre,
+  [data-role="user"] pre,
+  [data-role="assistant"] code,
+  [data-role="user"] code {
+    font-family: var(--font-geist-mono), ui-monospace, monospace !important;
+    font-variant-ligatures: none;
+    font-feature-settings: "calt" 0;
+    unicode-bidi: embed;
+    direction: ltr;
+  }
+
+  /* Markdown content - Persian text uses Vazirmatn */
+  .aui-md {
+    font-family: var(--font-vazirmatn), var(--font-geist-sans), system-ui, sans-serif;
+    unicode-bidi: plaintext;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  /* Composer input - supports both Persian and English */
+  [data-composer] textarea,
+  [data-composer] input {
+    font-family: var(--font-vazirmatn), var(--font-geist-sans), system-ui, sans-serif;
+    unicode-bidi: plaintext;
+    font-feature-settings: "rlig" 1, "calt" 1;
   }
 }
