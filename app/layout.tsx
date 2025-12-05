@@ -36,7 +36,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fa" dir="rtl" className={`${vazirmatn.variable} ${geistSans.variable} ${geistMono.variable} scroll-smooth`}>
+    <html lang="fa" className={`${vazirmatn.variable} ${geistSans.variable} ${geistMono.variable} scroll-smooth`}>
       <body className="antialiased">
         {children}
       </body>
